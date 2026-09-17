@@ -9,7 +9,7 @@ Local copies live in `vendor/` (gitignored — Heltec's copyright notice forbids
 
 Everything below was read off the schematics, not copied from forum posts.
 
-**Our boards (photos 2026-09-17): both are V3.2.** Sender silkscreen `HTIT-WSL_V3` + `V3.2`, HF (868) jumper. Receiver silkscreen `HTIT-WB32LAF` + `V3.2`, ESP32-S3FN8, test pads 17/18 beside the OLED. Close-ups confirm ESP32-S3FN8 (8 MB flash, **no PSRAM** — no `psram:` block in ESPHome) and a CP2102 USB-UART on both boards. The receiver has an `A19T` SOT-23 (AO3401 P-MOSFET marking), matching the V3.2 schematic. No close-up of the sender's power parts yet, so its charger and `ADC_Ctrl` circuit are still unconfirmed.
+**Our boards (photos 2026-09-17): both are V3.2.** Sender silkscreen `HTIT-WSL_V3` + `V3.2`, HF (868) jumper. Receiver silkscreen `HTIT-WB32LAF` + `V3.2`, ESP32-S3FN8, test pads 17/18 beside the OLED. Close-ups confirm ESP32-S3FN8 (8 MB flash, **no PSRAM** — no `psram:` block in ESPHome) and a CP2102 USB-UART on both boards. The receiver has an `A19T` SOT-23 (AO3401 P-MOSFET marking), matching the V3.2 schematic. Sender power-part markings (read by eye): 2× `A19T` (AO3401), 1× `9A2A` (not identified), 1× `LTH7R` — `LTH7` is the LTC4054 marking that TP4054 clones reuse.
 
 ## Shared by both boards (ESP32-S3FN8 + SX1262)
 
@@ -34,9 +34,9 @@ Power rule from the datasheet: USB and the battery may be connected together. Ot
 
 ## Sender — Wireless Stick Lite V3.2
 
-**Heltec publishes only one Stick Lite schematic, and it predates V3.2.** The receiver's V3.2 redesign changed the charger, Vext, and `ADC_Ctrl` polarity, so the Stick Lite V3.2 may have changed the same way. Until checked, treat the notes below as the *old* design:
+**Heltec publishes only one Stick Lite schematic, and it predates V3.2.** Our V3.2 keeps the TP4054-class charger, but it has only **two** AO3401s where the old schematic has three (ADC switch, power path, Vext). So the `ADC_Ctrl` circuit changed in some way, and its polarity stays unknown until the bench check:
 
-- Charger on the old schematic: **TP4054** (V3.2 may use LGS4056HDA like the receiver), 1.25 mm 2-pin battery connector (JP1). No separate protection IC on the schematic (no DW01/FS312) — the datasheet's "overcharge protection" is only the charger's termination. Nothing stops over-discharge.
+- Charger: **TP4054-class, confirmed on our V3.2** by the `LTH7R` marking — same as the old schematic, 1.25 mm 2-pin battery connector (JP1). No separate protection IC on the schematic (no DW01/FS312) — the datasheet's "overcharge protection" is only the charger's termination. Nothing stops over-discharge.
 - LDO: CE6260B33M.
 - No OLED fitted (the schematic block is empty), so GPIO 17/18/21 are free on this board.
 - **Bench check before relying on the battery reading:** read GPIO1 once with GPIO37 LOW and once HIGH, on battery. The level that gives ≈ VBAT / 4.9 on the pin is "on". Record the result here.
