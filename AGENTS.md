@@ -1,0 +1,67 @@
+# Repository Guidelines
+
+## Scope & Precedence
+- This file is the source of truth for `post-box-lora`. `CLAUDE.md` only points here.
+- The parent `../AGENTS.md` (homeassistant staging workspace) still applies for live-host safety, MQTT, secrets, and Home Assistant deployment. This file adds the post-box specifics.
+- Explicit user instructions in the chat override this file.
+
+## What this is
+A LoRa point-to-point "post arrived" sensor for the wooden letterbox behind the first-floor front door. Zigbee and Wi-Fi do not reach out of the box (range test 2026-09-09); mmWave was ruled out 2026-09-08. It is also the first LoRa build, so it doubles as a research vehicle.
+
+- Linear: project **Post box LoRa**, team AXP — https://linear.app/axpinsoft/project/post-box-lora-c2d96169c550. Five milestones in order: **0 Bench → 1 Link → 2 Node → 3 Home Assistant → 4 Install**. Issues AXP-191…AXP-200, write-up AXP-167.
+- Wiki (design notes, measurements, parts): `~/axp-wiki/Resources/Zigbee-Devices.md` § post-box (2026-09-08 … 2026-09-16), `~/axp-wiki/Resources/Electronics-Inventory.md`, `~/axp-wiki/Daily/2026-09-15..17.md`. At project close these move to a new `Resources/LoRa` page (AXP-167).
+- **Out of scope:** LoRaWAN, a gateway, ChirpStack, Meshtastic, a second node.
+
+## Hardware
+| Role | Part | Notes |
+|------|------|-------|
+| Sender (in the box) | Heltec Wireless Stick Lite V3, 868 MHz (ESP32-S3 + SX1262) | IPEX antenna. PicoBlade 1.25 mm battery connector. TP4054 charger, **no protection circuit**. No display. |
+| Receiver (at home) | Heltec Wi-Fi LoRa 32 V3, 868 MHz, 0.96" OLED | SMA antenna + IPEX→SMA pigtail. USB powered. Joins Wi-Fi, reports to HA. |
+| Flap sensor | MC-38 reed + magnet (NO: closes when the magnet is near, 18 ± 6 mm) | Two bought, one spare. |
+| Battery | 1× Panasonic NCR18650B 3350 mAh, flat top, in leaf-spring holder TinyTronics 002633 | Verify polarity of the Heltec pigtail against the silkscreen at first connection. |
+
+Parts came from TinyTronics order #696058 (delivered 2026-09-17, unboxed in AXP-191).
+
+## Decided — do not re-derive
+- **Never power either board without its antenna fitted.** It destroys the SX1262 output stage. u.FL is rated ~30 mating cycles: fix the antenna to the enclosure, not the connector.
+- **SX1262 on Heltec V3:** `tcxo_voltage: 1.8V`, `rf_switch: true` (DIO2), SPI pins CS 8, CLK 9, MOSI 10, MISO 11, RST 12, BUSY 13, DIO1 14. 868 MHz EU band.
+- **Reed geometry is rest-open:** magnet on the flap, reed on the fixed wall where the flap arrives when pushed. A closed contact at rest costs ~70 µA through the pull-up — half the sleep budget.
+- **Wake pin:** an RTC-capable GPIO not used by LoRa SPI (8–14), the OLED (17/18/21 on the receiver) or USB (19/20). Use GPIO 3–7.
+- **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
+- **Send `flap` only when `wakeup_cause == ext`.** A slammed door can bounce the spring holder and brown out the ESP32; a plain boot must stay silent. Put a ~1000 µF capacitor across the holder output.
+- **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
+- **Measure real deep-sleep current before install** (AXP-192), USB disconnected, after a first wake/sleep cycle. Published figures run 24 µA to ~870 µA. Arithmetic on 3350 mAh: 147 µA ≈ 2.3 years, 800 µA ≈ 5 months.
+
+## Open decisions
+- **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. Settle it on the bench before writing the real node (AXP-197). The receiver is ESPHome either way (AXP-193).
+- **Radio parameters — AXP-195.** SF / BW / TX power are chosen from the range test inside the closed box through two floors, logging RSSI/SNR. Do not hard-code "final" values before that test.
+- **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
+- **Receiver OLED pins:** the wiki notes SDA 17 / SCL 18 / RST 21 for the V3; AXP-193 says I²C on 21/22. Check the board pinout before writing the display block.
+
+## Packet contract (planned, AXP-194/197)
+Shared by sender and receiver — change both together.
+- Bench test: `{node_id, seq, event: "test", vbat_mV}` every 10 s, USB powered.
+- Node: `{node_id, seq, event: "flap", vbat_mV}` on reed wake; `{node_id, seq, event: "heartbeat", vbat_mV, uptime_s}` on timer wake. The receiver adds `rssi`/`snr`.
+
+## Home Assistant side (AXP-196)
+- The receiver only reports raw packets. Latching, notification, and alerts live in HA, so logic changes need no reflash.
+- Planned entities: `input_boolean.post_in_box` (set on `flap`, cleared manually when collected), `sensor.post_battery_mv`, `sensor.post_last_seen`. Alert when no heartbeat for 25–26 h.
+- Automations that react to state changes use `not_from: [unknown, unavailable]` so a receiver reconnect is not a phantom delivery.
+- HA config changes are staged in the parent repo's `configs/` and deployed per `../AGENTS.md`, not in this repo.
+
+## Layout & build
+The repo is empty so far. Intended layout once work starts:
+- `receiver.yaml`, `sender.yaml` — ESPHome configs (or `sender/` for a RadioLib sketch if AXP-194 picks that).
+- `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
+- `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.
+- `docs/` — measurements and bench notes worth keeping in the repo; long-form learning goes to the wiki.
+
+## Validation
+- Compile before claiming a config works. Flash only with the antenna fitted.
+- Bench link: packets received with sequence numbers contiguous, RSSI/SNR logged.
+- Node: reed wake sends exactly one `flap`; a held-open flap does not loop; a power-bounce reboot sends nothing; heartbeat arrives on schedule; sleep current measured and recorded.
+- HA: entity appears, latch survives an HA restart, heartbeat-missed alert fires.
+
+## Git
+- Own repo: `OleksandrPoltavets/post-box-lora` (private). It sits inside the `homeassistant` workspace but is gitignored there — commit here, not at the root.
+- Keep commits focused. Mention the board, pins, radio parameters, or packet-format changes a commit touches.
