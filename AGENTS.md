@@ -22,11 +22,14 @@ A LoRa point-to-point "post arrived" sensor for the wooden letterbox behind the 
 
 Parts came from TinyTronics order #696058 (delivered 2026-09-17, unboxed in AXP-191).
 
+Pinouts, power paths, and revision differences, read off Heltec's schematics: **`docs/hardware/README.md`**. Check it before choosing a GPIO. Receiver OLED is SDA 17 / SCL 18 / RST 21, powered by Vext (GPIO36 LOW) — AXP-193's "21/22" is wrong.
+
 ## Decided — do not re-derive
 - **Never power either board without its antenna fitted.** It destroys the SX1262 output stage. u.FL is rated ~30 mating cycles: fix the antenna to the enclosure, not the connector.
 - **SX1262 on Heltec V3:** `tcxo_voltage: 1.8V`, `rf_switch: true` (DIO2), SPI pins CS 8, CLK 9, MOSI 10, MISO 11, RST 12, BUSY 13, DIO1 14. 868 MHz EU band.
 - **Reed geometry is rest-open:** magnet on the flap, reed on the fixed wall where the flap arrives when pushed. A closed contact at rest costs ~70 µA through the pull-up — half the sleep budget.
-- **Wake pin:** an RTC-capable GPIO not used by LoRa SPI (8–14), the OLED (17/18/21 on the receiver) or USB (19/20). Use GPIO 3–7.
+- **Wake pin:** use GPIO 2–7 (RTC-capable, ADC1, free on both boards). Taken: 0 PRG, 1 battery ADC, 8–14 LoRa, 15/16 32 kHz crystal, 19/20 USB, 35 LED, 36 Vext, 37 ADC_Ctrl, and 17/18/21 OLED on the receiver.
+- **Battery reading on the sender:** GPIO1, VBAT = V_ADC × 4.9. Drive GPIO37 LOW only while sampling, then release it.
 - **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
 - **Send `flap` only when `wakeup_cause == ext`.** A slammed door can bounce the spring holder and brown out the ESP32; a plain boot must stay silent. Put a ~1000 µF capacitor across the holder output.
 - **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
@@ -36,7 +39,6 @@ Parts came from TinyTronics order #696058 (delivered 2026-09-17, unboxed in AXP-
 - **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. Settle it on the bench before writing the real node (AXP-197). The receiver is ESPHome either way (AXP-193).
 - **Radio parameters — AXP-195.** SF / BW / TX power are chosen from the range test inside the closed box through two floors, logging RSSI/SNR. Do not hard-code "final" values before that test.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
-- **Receiver OLED pins:** the wiki notes SDA 17 / SCL 18 / RST 21 for the V3; AXP-193 says I²C on 21/22. Check the board pinout before writing the display block.
 
 ## Packet contract (planned, AXP-194/197)
 Shared by sender and receiver — change both together.
@@ -54,7 +56,7 @@ The repo is empty so far. Intended layout once work starts:
 - `receiver.yaml`, `sender.yaml` — ESPHome configs (or `sender/` for a RadioLib sketch if AXP-194 picks that).
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
 - `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.
-- `docs/` — measurements and bench notes worth keeping in the repo; long-form learning goes to the wiki.
+- `docs/` — measurements and bench notes worth keeping in the repo; long-form learning goes to the wiki. `docs/hardware/vendor/` holds Heltec's PDFs locally and is gitignored (their copyright notice forbids redistribution).
 
 ## Validation
 - Compile before claiming a config works. Flash only with the antenna fitted.

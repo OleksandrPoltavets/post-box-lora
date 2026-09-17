@@ -4,3 +4,4 @@ build/
 .esphome/
 .pio/
 .DS_Store
+docs/hardware/vendor/
