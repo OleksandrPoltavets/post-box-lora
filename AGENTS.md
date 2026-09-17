@@ -22,7 +22,7 @@ A LoRa point-to-point "post arrived" sensor for the wooden letterbox behind the 
 
 Parts came from TinyTronics order #696058 (delivered 2026-09-17, unboxed in AXP-191).
 
-Pinouts, power paths, and revision differences, read off Heltec's schematics: **`docs/hardware/README.md`**. Check it before choosing a GPIO. Receiver OLED is SDA 17 / SCL 18 / RST 21, powered by Vext (GPIO36 LOW) — AXP-193's "21/22" is wrong.
+Pinouts, power paths, and revision differences, read off Heltec's schematics: **`docs/hardware/README.md`**. Check it before choosing a GPIO. Receiver OLED is SDA 17 / SCL 18 / RST 21, powered by Vext (GPIO36 LOW).
 
 ## Decided — do not re-derive
 - **Never power either board without its antenna fitted.** It destroys the SX1262 output stage. u.FL is rated ~30 mating cycles: fix the antenna to the enclosure, not the connector.
