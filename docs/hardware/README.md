@@ -9,7 +9,7 @@ Local copies live in `vendor/` (gitignored — Heltec's copyright notice forbids
 
 Everything below was read off the schematics, not copied from forum posts.
 
-**Our boards (photos 2026-09-17): both are V3.2.** Sender silkscreen `HTIT-WSL_V3` + `V3.2`, HF (868) jumper. Receiver silkscreen `HTIT-WB32LAF` + `V3.2`, ESP32-S3FN8, test pads 17/18 beside the OLED. The chip markings on the power parts were too small to read in the photos.
+**Our boards (photos 2026-09-17): both are V3.2.** Sender silkscreen `HTIT-WSL_V3` + `V3.2`, HF (868) jumper. Receiver silkscreen `HTIT-WB32LAF` + `V3.2`, ESP32-S3FN8, test pads 17/18 beside the OLED. Close-ups confirm ESP32-S3FN8 (8 MB flash, **no PSRAM** — no `psram:` block in ESPHome) and a CP2102 USB-UART on both boards. The receiver has an `A19T` SOT-23 (AO3401 P-MOSFET marking), matching the V3.2 schematic. No close-up of the sender's power parts yet, so its charger and `ADC_Ctrl` circuit are still unconfirmed.
 
 ## Shared by both boards (ESP32-S3FN8 + SX1262)
 
