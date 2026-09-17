@@ -9,6 +9,8 @@ Local copies live in `vendor/` (gitignored — Heltec's copyright notice forbids
 
 Everything below was read off the schematics, not copied from forum posts.
 
+**Our boards (photos 2026-09-17): both are V3.2.** Sender silkscreen `HTIT-WSL_V3` + `V3.2`, HF (868) jumper. Receiver silkscreen `HTIT-WB32LAF` + `V3.2`, ESP32-S3FN8, test pads 17/18 beside the OLED. The chip markings on the power parts were too small to read in the photos.
+
 ## Shared by both boards (ESP32-S3FN8 + SX1262)
 
 | Signal | GPIO | Notes |
@@ -30,16 +32,19 @@ LoRa: 863–928 MHz, max TX 21 ± 1 dBm. Datasheet deep sleep on battery: 15 µA
 
 Power rule from the datasheet: USB and the battery may be connected together. Otherwise use **one** supply only — never the 3V3 or 5V header pin together with the battery.
 
-## Sender — Wireless Stick Lite V3 (one schematic revision)
+## Sender — Wireless Stick Lite V3.2
 
-- Charger: **TP4054**, 1.25 mm 2-pin battery connector (JP1). No separate protection IC on the schematic (no DW01/FS312) — the datasheet's "overcharge protection" is only the charger's termination. Nothing stops over-discharge.
+**Heltec publishes only one Stick Lite schematic, and it predates V3.2.** The receiver's V3.2 redesign changed the charger, Vext, and `ADC_Ctrl` polarity, so the Stick Lite V3.2 may have changed the same way. Until checked, treat the notes below as the *old* design:
+
+- Charger on the old schematic: **TP4054** (V3.2 may use LGS4056HDA like the receiver), 1.25 mm 2-pin battery connector (JP1). No separate protection IC on the schematic (no DW01/FS312) — the datasheet's "overcharge protection" is only the charger's termination. Nothing stops over-discharge.
 - LDO: CE6260B33M.
 - No OLED fitted (the schematic block is empty), so GPIO 17/18/21 are free on this board.
-- `ADC_Ctrl` (GPIO37): **LOW = divider on.** The gate of the P-MOSFET is pulled up to 3V3 while the source sits at VBAT. With a full cell (4.2 V) that leaves V_GS ≈ −0.9 V, close to the AO3401 threshold. The divider may leak a few µA while "off". Suspect this first if the measured sleep current is high.
+- **Bench check before relying on the battery reading:** read GPIO1 once with GPIO37 LOW and once HIGH, on battery. The level that gives ≈ VBAT / 4.9 on the pin is "on". Record the result here.
+- Old-schematic `ADC_Ctrl` (GPIO37): **LOW = divider on.** The gate of the P-MOSFET is pulled up to 3V3 while the source sits at VBAT. With a full cell (4.2 V) that leaves V_GS ≈ −0.9 V, close to the AO3401 threshold. The divider may leak a few µA while "off". Suspect this first if the measured sleep current is high.
 
-## Receiver — Wi-Fi LoRa 32 V3 / V3.1 / V3.2
+## Receiver — Wi-Fi LoRa 32 V3.2
 
-Check the silkscreen for the revision. The schematics differ in two places:
+Ours is V3.2 — use the right-hand column. Use `WiFi_LoRa_32_V3.2_Schematic_Diagram.pdf`. The revisions differ like this:
 
 | | V3 / V3.1 | V3.2 |
 |---|---|---|
