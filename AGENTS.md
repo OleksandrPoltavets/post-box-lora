@@ -36,8 +36,8 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **Measure real deep-sleep current before install** (AXP-192), USB disconnected, after a first wake/sleep cycle. Published figures run 24 µA to ~870 µA. Arithmetic on 3350 mAh: 147 µA ≈ 2.3 years, 800 µA ≈ 5 months.
 
 ## Open decisions
-- **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. Settle it on the bench before writing the real node (AXP-197). The receiver is ESPHome either way (AXP-193).
-- **Radio parameters — AXP-195.** SF / BW / TX power are chosen from the range test inside the closed box through two floors, logging RSSI/SNR. Do not hard-code "final" values before that test.
+- **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. ESPHome sends and receives fine (`sender.yaml`, bench 2026-09-18); the deciding number is the deep-sleep current from AXP-192. The receiver is ESPHome either way (AXP-193).
+- **Radio parameters — AXP-195.** First run done 2026-09-18 (`docs/range-test.md`): SF7 / 125 kHz at 14 dBm, closed box on floor 0 to the shelf on floor 2, 87/87 packets, RSSI avg −60 dBm, SNR +12 dB — ~55 dB of margin. SF7 / 125 kHz stays. Still open: the lowest TX power that keeps a safe margin.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
 
 ## Packet contract (planned, AXP-194/197)
