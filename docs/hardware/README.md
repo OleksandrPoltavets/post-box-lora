@@ -39,6 +39,7 @@ Power rule from the datasheet: USB and the battery may be connected together. Ot
 - Charger: **TP4054-class, confirmed on our V3.2** by the `LTH7R` marking — same as the old schematic, 1.25 mm 2-pin battery connector (JP1). No separate protection IC on the schematic (no DW01/FS312) — the datasheet's "overcharge protection" is only the charger's termination. Nothing stops over-discharge.
 - LDO: CE6260B33M.
 - No OLED fitted (the schematic block is empty), so GPIO 17/18/21 are free on this board.
+- Two IPEX sockets, not labelled in Heltec's docs. **LoRa is the one at the USB-C end**, beside the RF shield. The one at the far end, next to the metal spring antenna, is the spare 2.4 GHz socket. Confirmed on the bench 2026-09-18: 2 dBm TX, receiver on the same desk, RSSI −31 dBm / SNR +12.8 dB.
 - **Bench check before relying on the battery reading:** read GPIO1 once with GPIO37 LOW and once HIGH, on battery. The level that gives ≈ VBAT / 4.9 on the pin is "on". Record the result here.
 - Old-schematic `ADC_Ctrl` (GPIO37): **LOW = divider on.** The gate of the P-MOSFET is pulled up to 3V3 while the source sits at VBAT. With a full cell (4.2 V) that leaves V_GS ≈ −0.9 V, close to the AO3401 threshold. The divider may leak a few µA while "off". Suspect this first if the measured sleep current is high.
 

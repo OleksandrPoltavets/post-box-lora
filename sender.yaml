@@ -1,0 +1,73 @@
+# Sender v0 (AXP-194): Heltec Wireless Stick Lite V3.2 (ESP32-S3FN8 + SX1262, 868 MHz).
+# Bench test only: USB powered, no Wi-Fi, one test packet every 10 s.
+# Pins: docs/hardware/README.md. Never power this board without the IPEX antenna fitted.
+
+esphome:
+  name: post-box-sender
+
+esp32:
+  board: heltec_wifi_lora_32_V3
+  framework:
+    type: esp-idf
+
+logger:
+  # USB goes through a CP2102 on UART0, not the S3's native USB.
+  hardware_uart: UART0
+
+globals:
+  - id: seq
+    type: uint32_t
+    initial_value: "0"
+
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
+# Must match receiver.yaml. Bench values; final SF/BW/power come from AXP-195.
+sx126x:
+  id: lora
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  rf_switch: true
+  tcxo_voltage: 1_8V
+  frequency: 868100000
+  modulation: LORA
+  bandwidth: 125_0kHz
+  spreading_factor: 7
+  coding_rate: CR_4_5
+  sync_value: [0x14, 0x24]
+  crc_enable: true
+  # Low power: both boards sit on the same desk.
+  pa_power: 2
+  rx_start: false
+
+# Battery: VBAT = V_ADC x 4.9. ADC_Ctrl (GPIO37) polarity on this board is still
+# unconfirmed, and there is no battery on the bench yet, so this value is not
+# trusted until the bench check in docs/hardware/README.md.
+sensor:
+  - platform: adc
+    id: vbat
+    pin: GPIO1
+    attenuation: 12db
+    filters:
+      - multiply: 4.9
+    update_interval: never
+
+interval:
+  - interval: 10s
+    then:
+      - component.update: vbat
+      - sx126x.send_packet:
+          data: !lambda |-
+            id(seq) += 1;
+            int mv = isnan(id(vbat).state) ? 0 : (int) (id(vbat).state * 1000);
+            char buf[96];
+            int n = snprintf(buf, sizeof(buf),
+                "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"test\",\"vbat_mV\":%d}",
+                (unsigned) id(seq), mv);
+            ESP_LOGI("post", "send %s", buf);
+            return std::vector<uint8_t>(buf, buf + n);
