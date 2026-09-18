@@ -54,6 +54,7 @@ Shared by sender and receiver — change both together.
 ## Layout & build
 `receiver.yaml` works on the bench (2026-09-18). Layout:
 - `receiver.yaml`, `sender.yaml` — ESPHome configs (or `sender/` for a RadioLib sketch if AXP-194 picks that).
+- **`receiver.yaml` is also deployed** as `/opt/esphome/config/post-box-receiver.yaml` on `axp-server` (ESPHome Device Builder), with `post_box_receiver_api_key` in that folder's `secrets.yaml`. Edit here first, then copy it there; the two copies can drift.
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
 - `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.
 - `docs/` — measurements and bench notes worth keeping in the repo; long-form learning goes to the wiki. `docs/hardware/vendor/` holds Heltec's PDFs locally and is gitignored (their copyright notice forbids redistribution).
