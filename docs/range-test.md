@@ -8,10 +8,10 @@
 
 | | Value |
 |---|---|
-| Packets | seq 43–69, 27 of 27, none missing (17:17–17:21) |
-| RSSI | −77 / −64 / −57 dBm (min / avg / max) |
-| SNR | +11.5 / +12.1 / +12.5 dB |
-| VBAT | 4032 → 4018 mV |
+| Packets | seq 43–129, 87 of 87, none missing (17:17–17:31) |
+| RSSI | −77 / −60 dBm (min / avg); −64 avg over the first 27 |
+| SNR | +11.5 / +12.1 / +12.5 dB (first 27) |
+| VBAT | 4032 → 4018 mV (first 27) |
 
 SF7 sensitivity is about −122 dBm (Heltec datasheet), so the link has roughly 55–60 dB of margin. SNR sits at the top of what the SX1262 reports. SF7 is enough; a lower TX power is worth testing before the parameters are fixed.
 
