@@ -29,7 +29,7 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **SX1262 on Heltec V3:** `tcxo_voltage: 1.8V`, `rf_switch: true` (DIO2), SPI pins CS 8, CLK 9, MOSI 10, MISO 11, RST 12, BUSY 13, DIO1 14. 868 MHz EU band.
 - **Reed geometry is rest-open:** magnet on the flap, reed on the fixed wall where the flap arrives when pushed. A closed contact at rest costs ~70 µA through the pull-up — half the sleep budget.
 - **Wake pin:** use GPIO 2–7 (RTC-capable, ADC1, free on both boards). Taken: 0 PRG, 1 battery ADC, 8–14 LoRa, 15/16 32 kHz crystal, 19/20 USB, 35 LED, 36 Vext, 37 ADC_Ctrl, and 17/18/21 OLED on the receiver.
-- **Battery reading on the sender:** GPIO1, VBAT = V_ADC × 4.9. GPIO37 (`ADC_Ctrl`) switches the divider on only while sampling. **Its polarity on the Stick Lite V3.2 is unconfirmed** (old schematic: LOW; receiver V3.2: HIGH; our board's parts match neither schematic exactly) — check on the bench first, per `docs/hardware/README.md`.
+- **Battery reading on the sender:** GPIO1, VBAT = V_ADC × 4.9. GPIO37 (`ADC_Ctrl`) switches the divider on only while sampling: **LOW = on, HIGH = off** on our Stick Lite V3.2 (bench 2026-09-18). "Off" still leaks ~1.5 µA at 4.0 V — see `docs/hardware/README.md`.
 - **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
 - **Send `flap` only when `wakeup_cause == ext`.** A slammed door can bounce the spring holder and brown out the ESP32; a plain boot must stay silent. Put a ~1000 µF capacitor across the holder output.
 - **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
