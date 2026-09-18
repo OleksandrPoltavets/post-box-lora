@@ -52,7 +52,7 @@ Shared by sender and receiver — change both together.
 - HA config changes are staged in the parent repo's `configs/` and deployed per `../AGENTS.md`, not in this repo.
 
 ## Layout & build
-The repo is empty so far. Intended layout once work starts:
+`receiver.yaml` works on the bench (2026-09-18). Layout:
 - `receiver.yaml`, `sender.yaml` — ESPHome configs (or `sender/` for a RadioLib sketch if AXP-194 picks that).
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
 - `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.

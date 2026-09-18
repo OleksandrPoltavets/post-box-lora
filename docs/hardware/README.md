@@ -61,3 +61,7 @@ OLED (SSD1306-class, 128×64, powered from Vext on every revision):
 | RST | 21 |
 
 Set GPIO36 LOW before `display:` initialises, or the panel has no power. The receiver runs on USB, so the battery divider does not matter there.
+
+ESPHome findings (bench, 2026-09-18):
+- Set GPIO36 LOW **before the I2C bus starts** (`on_boot` priority 1001), not just before `display:`. Otherwise the unpowered panel holds SCL low, bus recovery fails, and the display is marked failed.
+- Set `logger: hardware_uart: UART0`. The ESP32-S3 default is its native USB, but the USB socket on these boards goes through the CP2102 to UART0. Without it the serial log stops after the ROM bootloader.

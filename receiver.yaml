@@ -1,0 +1,116 @@
+# Receiver: Heltec Wi-Fi LoRa 32 V3.2 (ESP32-S3FN8 + SX1262, 868 MHz), USB powered.
+# Listens for sender packets and passes them to HA raw. Logic lives in HA (AXP-196).
+# Pins: docs/hardware/README.md. Never power this board without the SMA antenna fitted.
+
+esphome:
+  name: post-box-receiver
+  friendly_name: Post box receiver
+  on_boot:
+    # Vext (GPIO36 LOW) powers the OLED. Switch it on before the I2C bus starts
+    # (priority 1000), or the unpowered panel holds SCL low and the display fails.
+    priority: 1001
+    then:
+      - lambda: |-
+          gpio_set_direction(GPIO_NUM_36, GPIO_MODE_OUTPUT);
+          gpio_set_level(GPIO_NUM_36, 0);
+      - delay: 50ms
+
+esp32:
+  board: heltec_wifi_lora_32_V3
+  framework:
+    type: esp-idf
+
+logger:
+  # USB goes through a CP2102 on UART0, not the S3's native USB.
+  hardware_uart: UART0
+
+api:
+  encryption:
+    key: !secret post_box_receiver_api_key
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "post-box-receiver fallback"
+
+captive_portal:
+
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
+# Bench values (SF7 / 125 kHz). Final SF/BW/power come from the range test, AXP-195.
+# Sync word 0x1424 = private LoRa network, the same as RadioLib's default 0x12.
+sx126x:
+  id: lora
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  rf_switch: true
+  tcxo_voltage: 1_8V
+  frequency: 868100000
+  modulation: LORA
+  bandwidth: 125_0kHz
+  spreading_factor: 7
+  coding_rate: CR_4_5
+  sync_value: [0x14, 0x24]
+  crc_enable: true
+  on_packet:
+    then:
+      - lambda: |-
+          std::string s(x.begin(), x.end());
+          ESP_LOGI("post", "packet %s rssi=%.0f snr=%.1f", s.c_str(), rssi, snr);
+          id(last_packet).publish_state(s);
+          id(last_rssi).publish_state(rssi);
+          id(last_snr).publish_state(snr);
+
+text_sensor:
+  - platform: template
+    id: last_packet
+    name: "Last packet"
+
+sensor:
+  - platform: template
+    id: last_rssi
+    name: "Last RSSI"
+    unit_of_measurement: dBm
+    accuracy_decimals: 0
+  - platform: template
+    id: last_snr
+    name: "Last SNR"
+    unit_of_measurement: dB
+    accuracy_decimals: 1
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+
+i2c:
+  sda: GPIO17
+  scl: GPIO18
+
+font:
+  - file: "gfonts://Roboto Mono"
+    id: small
+    size: 10
+
+display:
+  - platform: ssd1306_i2c
+    model: SSD1306_128X64
+    reset_pin: GPIO21
+    address: 0x3C
+    update_interval: 1s
+    lambda: |-
+      it.print(0, 0, id(small), "post-box receiver");
+      if (id(last_packet).has_state()) {
+        it.print(0, 14, id(small), id(last_packet).state.c_str());
+        it.printf(0, 28, id(small), "RSSI %.0f  SNR %.1f", id(last_rssi).state, id(last_snr).state);
+      } else {
+        it.print(0, 14, id(small), "waiting for packet");
+      }
