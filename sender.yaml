@@ -41,13 +41,17 @@ sx126x:
   coding_rate: CR_4_5
   sync_value: [0x14, 0x24]
   crc_enable: true
-  # Low power: both boards sit on the same desk.
-  pa_power: 2
+  # 14 dBm = EU limit on 868.1 MHz (25 mW ERP, 1 % duty; one SF7 packet per 10 s is ~0.6 %).
+  pa_power: 14
   rx_start: false
 
-# Battery: VBAT = V_ADC x 4.9. ADC_Ctrl (GPIO37) polarity on this board is still
-# unconfirmed, and there is no battery on the bench yet, so this value is not
-# trusted until the bench check in docs/hardware/README.md.
+# Battery: VBAT = V_ADC x 4.9. ADC_Ctrl (GPIO37) LOW switches the divider on
+# (bench check, docs/hardware/README.md); keep it HIGH between samples.
+output:
+  - platform: gpio
+    id: adc_ctrl
+    pin: GPIO37
+
 sensor:
   - platform: adc
     id: vbat
@@ -60,7 +64,10 @@ sensor:
 interval:
   - interval: 10s
     then:
+      - output.turn_off: adc_ctrl
+      - delay: 10ms
       - component.update: vbat
+      - output.turn_on: adc_ctrl
       - sx126x.send_packet:
           data: !lambda |-
             id(seq) += 1;
