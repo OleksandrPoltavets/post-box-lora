@@ -18,7 +18,7 @@ A LoRa point-to-point "post arrived" sensor for the wooden letterbox behind the 
 | Sender (in the box) | Heltec Wireless Stick Lite V3, 868 MHz (ESP32-S3 + SX1262) | IPEX antenna. PicoBlade 1.25 mm battery connector. Board rev **V3.2**. TP4054-class charger (`LTH7R`), **no protection circuit**. No display. |
 | Receiver (at home) | Heltec Wi-Fi LoRa 32 V3, 868 MHz, 0.96" OLED | Board rev **V3.2**. SMA antenna + IPEX→SMA pigtail. USB powered. Joins Wi-Fi, reports to HA. |
 | Flap sensor | MC-38 reed + magnet (NO: closes when the magnet is near, 18 ± 6 mm) | Two bought, one spare. |
-| Battery | 1× Panasonic NCR18650B 3350 mAh, flat top, in leaf-spring holder TinyTronics 002633 | Verify polarity of the Heltec pigtail against the silkscreen at first connection. |
+| Battery | 1× Panasonic NCR18650B 3350 mAh with solder tabs (66.5 mm tab to tab), taped into the printed case's cradle | No holder: the leaf-spring holder TinyTronics 002633 is 77.5 mm long and the cradle is 75 mm (2026-09-19). Verify polarity of the Heltec pigtail against the silkscreen at first connection. |
 
 Parts came from TinyTronics order #696058 (delivered 2026-09-17, unboxed in AXP-191).
 
@@ -31,7 +31,7 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **Wake pin:** use GPIO 2–7 (RTC-capable, ADC1, free on both boards). Taken: 0 PRG, 1 battery ADC, 8–14 LoRa, 15/16 32 kHz crystal, 19/20 USB, 35 LED, 36 Vext, 37 ADC_Ctrl, and 17/18/21 OLED on the receiver.
 - **Battery reading on the sender:** GPIO1, VBAT = V_ADC × 4.9. GPIO37 (`ADC_Ctrl`) switches the divider on only while sampling: **LOW = on, HIGH = off** on our Stick Lite V3.2 (bench 2026-09-18). "Off" still leaks ~1.5 µA at 4.0 V — see `docs/hardware/README.md`.
 - **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
-- **Send `flap` only when `wakeup_cause == ext`.** A slammed door can bounce the spring holder and brown out the ESP32; a plain boot must stay silent. Put a ~1000 µF capacitor across the holder output.
+- **Send `flap` only when `wakeup_cause == ext`.** A slammed door can brown out the ESP32; a plain boot must stay silent. The tabbed cell removes the spring-contact bounce, but keep a ~1000 µF capacitor across the battery leads as cheap insurance.
 - **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
 - **Measure real deep-sleep current before install** (AXP-192), USB disconnected, after a first wake/sleep cycle. Published figures run 24 µA to ~870 µA. Arithmetic on 3350 mAh: 147 µA ≈ 2.3 years, 800 µA ≈ 5 months.
 
@@ -57,6 +57,7 @@ Shared by sender and receiver — change both together.
 - **`receiver.yaml` is also deployed** as `/opt/esphome/config/post-box-receiver.yaml` on `axp-server` (ESPHome Device Builder), with `post_box_receiver_api_key` in that folder's `secrets.yaml`. Edit here first, then copy it there; the two copies can drift.
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
 - `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.
+- `3d-enclosures/` — sender case: Bambu Studio project (A1 mini, PETG) plus the source STLs. Model origin, license, and fit notes in its `README.md`.
 - `docs/` — measurements and bench notes worth keeping in the repo; long-form learning goes to the wiki. `docs/hardware/vendor/` holds Heltec's PDFs locally and is gitignored (their copyright notice forbids redistribution).
 
 ## Validation
