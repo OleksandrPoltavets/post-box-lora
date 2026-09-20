@@ -26,7 +26,8 @@ re-run — do not edit the STLs.
   clear of the USB socket and the spring antenna in the middle. They sit 3 mm in from the PCB
   edge, which keeps them off the lid lip (0.85 mm) and off the LED window.
 
-- **Service end (+Y), side by side:** the screw terminal with the 5 mm reed cable hole behind it,
+- **Service end (+Y), side by side:** the screw terminal with a **7 × 4 mm oval** reed cable slot
+  behind it — the reed's two 1.5 mm wires go in side by side, not stacked —
   and the **SMA bulkhead**. Behind the SMA is a 19 mm straight run: 4 mm of rigid connector plus
   the pigtail's first 15 mm, which will not bend. The rest of its 98 mm reaches the LoRa socket
   at the far end of the board.
@@ -42,7 +43,8 @@ re-run — do not edit the STLs.
   over plain PCB, set `-1` and re-print the lid only.
 - **The SMA hole is a D, not a circle**: 6.5 mm across, 5.9 mm from the flat to the opposite
   edge. The flat is what stops the connector turning when the antenna is screwed on. Check
-  `ANT_FLAT_W` against your connector.
+  `ANT_FLAT_W` against your connector. Both faces of the wall are counterbored **10 mm wide and
+  1 mm deep** to seat the washers, leaving 3 mm of wall between them.
 - **The mating rims are square.** Only the vertical corners and the two outer faces are rounded,
   so base and lid close flat on each other.
 - **Screws are inside the walls, not on ears**, and sit hard against the sides: `SCREW_EDGE`

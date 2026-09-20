@@ -38,9 +38,12 @@ rect(C.term_cx, term_cy, C.TERM_L, C.TERM_W, "KF301\npins snipped", "#b3ffcc")
 rect(-C.INNER_W / 2 + C.SW_D / 2, C.sw_cy, C.SW_D, C.SW_H, "switch", "#ffb3b3")
 
 # openings
-ax.add_patch(Circle((C.term_cx, C.OUT_L / 2), C.REED_HOLE_D / 2, facecolor="white",
-                    edgecolor="red", lw=1.5, zorder=3))
-ax.text(C.term_cx - 6, C.OUT_L / 2 + 2.5, "reed 5 mm", fontsize=8, color="red", ha="right")
+ax.add_patch(FancyBboxPatch((C.term_cx - (C.REED_SLOT_W - C.REED_SLOT_H) / 2,
+                             C.OUT_L / 2 - C.REED_SLOT_H / 2),
+                            C.REED_SLOT_W - C.REED_SLOT_H, C.REED_SLOT_H,
+                            boxstyle=f"round,pad={C.REED_SLOT_H / 2}", facecolor="white",
+                            edgecolor="red", lw=1.5, zorder=3))
+ax.text(C.term_cx - 6, C.OUT_L / 2 + 2.5, "reed slot 7 x 4", fontsize=8, color="red", ha="right")
 ax.text(-C.OUT_W / 2 - 1, C.sw_cy - 5, "switch lever\n(vertical slot)", fontsize=8,
         color="red", ha="center")
 rect(C.board_cx, -C.OUT_L / 2, C.USB_W, 3.0, "", "#ffffff")

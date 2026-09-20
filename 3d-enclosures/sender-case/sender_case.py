@@ -38,6 +38,7 @@ GAP = 1.2                                     # clearance around each part
 ANT_SMA_D = 6.5                               # SMA bulkhead hole, antenna screws on outside
 ANT_FLAT_W = 5.9                              # it is a D-hole: flat to opposite edge, which is
                                               # what stops the connector turning
+ANT_WASHER_D, ANT_WASHER_T = 10.0, 1.0        # seats for the washers, one each side of the wall
 ANT_BODY_D = 9.0                              # widest part of the connector inside the case
 ANT_BODY_L = 4.0                              # rigid connector behind the nut
 ANT_STIFF = 15.0                              # the pigtail's first 15 mm will not bend
@@ -66,7 +67,7 @@ BOARD_POST_H = BAT_CONN_H + BAT_LEAD          # stands the board over its batter
 PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 
 # --- holes and rounding ---------------------------------------------------
-REED_HOLE_D = 5.0
+REED_SLOT_W, REED_SLOT_H = 7.0, 4.0           # oval: the reed's two 1.5 mm wires lie side by side
 USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end wall
 RAIL_W, RAIL_IN = 3.0, 3.0                    # lid rails: width, and how far in from the PCB
                                               # edge they sit, to stay off the lid lip
@@ -93,7 +94,7 @@ board_cy = -(INNER_L / 2 - GAP / 2 - BOARD_L / 2)
 cell_cy = INNER_L / 2 - GAP / 2 - CELL_L / 2
 # service end, left to right: screw terminal, then the SMA bulkhead beside it
 term_cx = (INNER_W / 2 - BOARD_BAY_W) + 1.0 + TERM_L / 2
-ant_cx = (term_cx + TERM_L / 2 + INNER_W / 2) / 2
+ant_cx = (term_cx + TERM_L / 2 + INNER_W / 2) / 2 - 1.0   # nudged clear of the screw hole
 ant_cz = FLOOR + INNER_H / 2
 # switch: upright on the cell-side wall, in the free corner at the USB end
 sw_cy = -INNER_L / 2 + SW_ROOM / 2
@@ -119,6 +120,14 @@ def rounded_slab(w, l, h, round_bottom=True, round_top=True):
     if round_top:
         rims += s.edges().group_by(Axis.Z)[-1]
     return fillet(rims, r) if rims else s
+
+
+def oval_hole(w, h, depth):
+    """A slot lying along Y: two round ends of diameter h, w across overall."""
+    solid = Rot(90, 0, 0) * Cylinder(h / 2, depth)
+    for sx in (-1, 1):
+        solid += Pos(sx * (w - h) / 2, 0, 0) * Rot(90, 0, 0) * Cylinder(h / 2, depth)
+    return solid + Box(w - h, depth, h)
 
 
 def d_hole(dia, flat_w, depth):
@@ -167,8 +176,8 @@ def base():
         p += Pos(cell_cx, INNER_L / 2 - CAP_ROOM - 1.0, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
     # reed cable enters beside the terminal, at its wire height
-    p -= Pos(term_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
-        REED_HOLE_D / 2, 3 * END_WALL)
+    p -= Pos(term_cx, OUT_L / 2, FLOOR + 4.5) * oval_hole(
+        REED_SLOT_W, REED_SLOT_H, 3 * END_WALL)
 
     # slide switch: upright against the cell-side wall, in the corner by the cell's end,
     # beside the battery it switches. The wall is 2.4 mm there, so the lever clears it
@@ -194,6 +203,10 @@ def base():
     # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
     # open space between that wall and the end of the board.
     p -= Pos(ant_cx, OUT_L / 2, ant_cz) * d_hole(ANT_SMA_D, ANT_FLAT_W, 3 * END_WALL)
+    # washer seats, 1 mm into each face of the wall
+    for sy, face in ((1, OUT_L / 2), (-1, INNER_L / 2)):
+        p -= Pos(ant_cx, face - sy * ANT_WASHER_T / 2, ant_cz) * Rot(90, 0, 0) * Cylinder(
+            ANT_WASHER_D / 2, ANT_WASHER_T)
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
@@ -262,7 +275,7 @@ def check():
         "switch lever slot": box(-OUT_W / 2, sw_cy, sw_z,
                                  4 * WALL, SW_ACT_H + 0.6, SW_SLOT_L),
         "reed hole": box(term_cx, OUT_L / 2, FLOOR + 4.5,
-                         REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
+                         REED_SLOT_W, 3 * END_WALL, REED_SLOT_H),
     }
 
     fails = []
@@ -284,7 +297,12 @@ def check():
          (ant_cx - ANT_BODY_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
         ("antenna body inside the bay", INNER_W / 2 - (ant_cx + ANT_BODY_D / 2), 0.4),
         ("antenna clear of the screw holes in x",
-         (SCREW_DX - INSERT_D / 2) - (ant_cx + ANT_SMA_D / 2), 0.4),
+         (SCREW_DX - INSERT_D / 2) - (ant_cx + ANT_WASHER_D / 2), 0.4),
+        ("washer seats leave wall between them",
+         END_WALL - 2 * ANT_WASHER_T, 2.0),
+        ("washer seat clear of the terminal nest",
+         (ant_cx - ANT_WASHER_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
+        ("reed slot fits two wires", REED_SLOT_W - 2 * 1.5, 2.0),
         ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
         ("lid left under the sunk screw head", LID_T - SCREW_HEAD_T, 1.0),
         ("pilot hole does not break through the base",
