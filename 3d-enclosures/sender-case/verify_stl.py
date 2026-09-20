@@ -4,7 +4,7 @@ sender_case.check() only proves the numbers agree with each other. It cannot cat
 that never landed — which happened: the board supports stayed as four 5 x 5 posts while every
 number said "two edge rails". This reads the shapes back.
 
-Run:  uv run --with build123d --with trimesh python verify_stl.py
+Run:  uv run --with build123d --with trimesh --with rtree python verify_stl.py
 """
 
 import struct
@@ -49,31 +49,28 @@ for name, path in (("base", "sender-case-base.stl"), ("lid", "sender-case-lid.st
     m = trimesh.load(path)
     want(f"{name} is a closed solid", m.is_watertight and m.is_winding_consistent)
 
-# the board's supports: exactly two uprights in the bay, on the edge strips
+# the board's seat: solid under both edge strips, hollow under the middle where the
+# battery socket and its SMD parts hang. Tested by asking the mesh, not by counting edges.
+mesh = trimesh.load("sender-case-base.stl")
 z = C.FLOOR + C.BOARD_POST_H / 2
-bay_x0 = C.board_cx - C.BOARD_W / 2 - 0.05    # under the board only: the side ribs that
-bay_x1 = C.board_cx + C.BOARD_W / 2 + 0.05    # locate it stand outside this band
-xs = sorted({round(p[0], 2) for p in section(base, 2, z)
-             if bay_x0 < p[0] < bay_x1
-             and C.board_cy - C.BOARD_L / 2 < p[1] < C.board_cy + C.BOARD_L / 2})
-groups = []
-for x in xs:
-    if groups and x - groups[-1][-1] < 1.0:
-        groups[-1].append(x)
-    else:
-        groups.append([x])
-want("board rests on two rails, not on posts", len(groups) == 2,
-     f"found {len(groups)} uprights at x {[round(sum(g) / len(g), 2) for g in groups]}")
-for g in groups:
-    want("  each rail is the width it should be", abs((g[-1] - g[0]) - C.SUP_W) < 0.2,
-         f"{g[-1] - g[0]:.2f} mm")
+probe_y = C.sup_cy
+edges = [(C.board_cx - C.BOARD_W / 2 + C.SUP_IN, "cell-side edge"),
+         (C.board_cx + C.BOARD_W / 2 - C.SUP_IN, "wall-side edge")]
+inside = mesh.contains([[x, probe_y, z] for x, _ in edges]
+                       + [[C.board_cx, probe_y, z],
+                          [C.board_cx, C.board_cy - C.BOARD_L / 2 + 4.0, z]])
+want("seat is solid under the board's cell-side edge", bool(inside[0]))
+want("seat is solid under the board's wall-side edge", bool(inside[1]))
+want("nothing under the middle of the board", not bool(inside[2]))
+want("nothing under the battery socket at the USB end", not bool(inside[3]))
 
-ys = sorted({round(p[1], 2) for p in section(base, 2, z)
-             if abs(p[0] - (C.board_cx + C.BOARD_W / 2 - C.SUP_IN)) < 1.5
-             and -C.INNER_L / 2 < p[1] < C.INNER_L / 2})
-want("rails start clear of the busy USB end",
-     ys and (ys[0] - (C.board_cy - C.BOARD_L / 2)) >= 8.0,
-     f"{ys[0] - (C.board_cy - C.BOARD_L / 2):.2f} mm in")
+# and the seat starts clear of that busy end
+along = [[C.board_cx + C.BOARD_W / 2 - C.SUP_IN,
+          C.board_cy - C.BOARD_L / 2 + d, z] for d in (2.0, 5.0, 8.0, 10.0, 20.0)]
+hits = mesh.contains(along)
+want("seat starts about 9 mm in from the USB end",
+     not any(hits[:3]) and all(hits[3:]),
+     f"solid at 10 and 20 mm, hollow at 2, 5 and 8 mm: {list(map(bool, hits))}")
 
 # the LED window really goes through the lid
 led_x = C.board_cx + C.LED_SIDE * (C.BOARD_W / 2 - C.LED_FROM_EDGE)

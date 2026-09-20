@@ -86,7 +86,8 @@ RAIL_W, RAIL_IN = 2.4, 0.8                    # lid rails: width, and how far in
                                               # and it still only touches the flat edge strip
 PCB_EDGE_FLAT = 2.0                           # flat strip along each long edge, underside:
                                               # the pin header pads, measured 2026-09-20
-SUP_W, SUP_IN = 1.8, 1.0                      # floor supports sit inside that strip
+SUP_W, SUP_IN = 1.8, 1.0                      # the seat touches the board over this strip
+RIB_L, RIB_H = 14.0, 10.0                     # the locating lip on the seat's outer end
 SUP_FROM_USB = 9.0                            # and start this far in from the USB end, clear
                                               # of the battery socket and its SMD neighbours
 LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
@@ -195,15 +196,18 @@ def base():
     # divider between cell and board; wires pass over it
     p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, 0, FLOOR + 6) * Box(DIVIDER, INNER_L, 12)
 
-    # board: two rails under the flat pad strip along each long edge. Nothing touches the
-    # middle of the underside, where the battery socket and its SMD neighbours sit.
+    # Board seat: one solid ledge per side, running from under the board's flat pad strip out
+    # to the bay wall, with a taller lip on its outer end that locates the PCB sideways. Made
+    # as one piece and joined to the wall, so the slicer sees a shelf rather than four thin
+    # islands separated by 0.4 mm slots. Nothing touches the middle of the underside, where
+    # the battery socket and its SMD neighbours sit.
+    seat_in = BOARD_W / 2 - SUP_IN - SUP_W / 2          # inner edge, under the pad strip
+    seat_out = INNER_W / 2 - abs(board_cx)              # outer edge: the bay wall
     for sx in (-1, 1):
-        p += Pos(board_cx + sx * (BOARD_W / 2 - SUP_IN), sup_cy,
-                 FLOOR + BOARD_POST_H / 2) * Box(SUP_W, sup_l, BOARD_POST_H)
-
-    for sx in (-1, 1):
-        p += Pos(board_cx + sx * (BOARD_W / 2 + 0.3 + 1.0), board_cy, FLOOR + 5.0) * Box(
-            2.0, 14.0, 10.0)
+        p += Pos(board_cx + sx * (seat_in + seat_out) / 2, sup_cy,
+                 FLOOR + BOARD_POST_H / 2) * Box(seat_out - seat_in, sup_l, BOARD_POST_H)
+        p += Pos(board_cx + sx * (BOARD_W / 2 + 0.3 + seat_out) / 2, board_cy,
+                 FLOOR + RIB_H / 2) * Box(seat_out - BOARD_W / 2 - 0.3, RIB_L, RIB_H)
 
     # stop at the board's far end, so pushing a USB plug in cannot shove the board inward.
     # It sits on the straight part of that edge, inside the PCB's rounded corners, and to the
@@ -460,7 +464,12 @@ def check():
         ("bay wide enough for the buttons", BOARD_BAY_W - BOARD_W - 2 * BTN_OUT, 0.4),
         ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
         ("supports stay inside the flat edge strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
-        ("supports wide enough to print", SUP_W - 2 * NOZZLE, 0.4),
+        ("seat wide enough to print",
+         (INNER_W / 2 - abs(board_cx)) - (BOARD_W / 2 - SUP_IN - SUP_W / 2) - 2 * NOZZLE, 0.4),
+        ("seat touches only the flat pad strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
+        ("locating lip clears the PCB edge", 0.3, 0.2),
+        ("locating lip short enough to miss the buttons",
+         (BOARD_L / 2 - RIB_L / 2) - 12.0, 0.0),
         ("supports clear the busy USB end",
          (sup_cy - sup_l / 2) - (board_cy - BOARD_L / 2) - 8.0, 0.0),
         ("supports stop short of the rounded corners",

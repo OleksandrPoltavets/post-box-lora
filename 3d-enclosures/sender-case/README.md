@@ -23,12 +23,14 @@ re-run — do not edit the STLs.
   slack, so pushing a plug in cannot shove it inward), two side ribs, four posts under it and two
   lid rails over it. The end stop sits inside the PCB's 3 mm rounded corners and to the cell side
   of the antenna run.
-- Board sits on **two 5.5 mm rails**, 1.8 mm wide, 1 mm in from each long edge — inside the
-  2 mm flat strip where the pin headers solder. They **start 9 mm in from the USB end**, clear of
-  the battery socket (4 mm thick, on the **underside**) and the SMD parts flanking it, which
-  leave only 1.5–3 mm of clear board beside the connector. The lid rails are the same width at
-  the same inset, directly above, so the board is pinched along its flat edges and nothing
-  touches the middle. Two ribs locate the PCB sideways, because the bay is 4 mm
+- Board sits on **two 5.5 mm shelves**, one each side, running from under its flat pad strip out
+  to the bay wall, each with a 10 mm locating lip on the outer end. They are one piece joined to
+  the wall, not a thin rail with a separate rib beside it: the slicer then prints a shelf instead
+  of four islands split by 0.4 mm slots. They touch the board only over the outer 1.9 mm — the
+  2 mm strip where the pin headers solder — and **start 9 mm in from the USB end**, clear of the
+  battery socket (4 mm thick, on the **underside**) and the SMD parts flanking it, which leave
+  only 1.5–3 mm of clear board beside the connector. The lid rails press the same strip from
+  above, so nothing touches the middle. Two ribs locate the PCB sideways, because the bay is 4 mm
   wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
   wall stops it one way, the terminal nest the other. Two lid rails press its bare long edges,
   clear of the USB socket and the spring antenna in the middle. They sit 3 mm in from the PCB
