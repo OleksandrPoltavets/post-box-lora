@@ -38,6 +38,12 @@ and are reachable with the lid off.
 
 ## Decisions
 
+- **Slide switch in the battery + lead.** It is for storage and service, not for charging: the
+  Heltec hangs its charger and its ESP32 off the same battery node, so a switch that cuts the
+  cell also cuts charging. To charge, switch on and plug USB in — the board then idles at
+  ~150 µA while the charger pushes ~500 mA.
+- **No reservoir capacitor.** Dropped 2026-09-20 with the leaf-spring holder gone. `CAP_D` in the
+  script adds a socket for one at the cell-bay end if a door slam ever causes a false `flap`.
 - **Antenna inside.** The IPEX whip lies in the space above the board. The range test left
   ~55 dB of margin and PETG is near-transparent at 868 MHz. For an external SMA bulkhead, set
   `ANTENNA_HOLE_D = 6.5` and re-run.

@@ -21,6 +21,9 @@ TERM_L, TERM_W, TERM_H = 10.2, 8.4, 10.0      # screw terminal, KF301-class, 5 m
 SW_L, SW_W, SW_H = 8.0, 3.8, 4.0              # slide switch body, SS-12D00-class
 SW_LUG_L = 12.8                               # switch length over the two mounting lugs
 SW_ACT_L, SW_ACT_H = 5.0, 4.0                 # slot the lever moves in
+CAP_D, CAP_H = 0.0, 13.0                      # bounce capacitor socket, off by default.
+                                              # Set CAP_D to the can diameter (e.g. 10.5) to add a
+                                              # socket at the cell-bay end; the box grows ~12 mm.
 GAP = 1.2                                     # clearance around each part
 
 # --- shell ----------------------------------------------------------------
@@ -30,7 +33,8 @@ BAY_W = CELL_D + GAP
 BOARD_BAY_W = BOARD_W + GAP
 DIVIDER = 2.0
 INNER_W = BAY_W + DIVIDER + BOARD_BAY_W
-INNER_L = max(CELL_L + GAP, BOARD_L + GAP + TERM_W + 2.0)
+CAP_ROOM = (CAP_D + 3.0) if CAP_D else 0.0
+INNER_L = max(CELL_L + GAP + CAP_ROOM, BOARD_L + GAP + TERM_W + 2.0)
 INNER_H = CELL_D + 2.0                        # the cell is the tall part
 OUT_W, OUT_L = INNER_W + 2 * WALL, INNER_L + 2 * END_WALL
 BASE_H = FLOOR + INNER_H
@@ -82,6 +86,14 @@ def base():
         p += Pos(board_cx + sx * (TERM_L / 2 + 0.3 + 1.0), term_cy,
                  FLOOR + 1.5) * Box(2.0, TERM_W + 1.2, 3.0)
     p += Pos(board_cx, term_cy - TERM_W / 2 - 1.6, FLOOR + 1.5) * Box(TERM_L + 4, 2.0, 3.0)
+
+    # capacitor socket at the service end of the cell bay, plus a stop for the cell
+    if CAP_D:
+        cap_cy = INNER_L / 2 - CAP_ROOM / 2
+        ring = Pos(cell_cx, cap_cy, FLOOR + 3.5) * Cylinder(CAP_D / 2 + 1.5, 7.0)
+        ring -= Pos(cell_cx, cap_cy, FLOOR + 3.5) * Cylinder(CAP_D / 2 + 0.25, 7.2)
+        p += ring
+        p += Pos(cell_cx, INNER_L / 2 - CAP_ROOM - 1.0, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
     # reed cable enters beside the terminal, at its wire height
     p -= Pos(board_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
