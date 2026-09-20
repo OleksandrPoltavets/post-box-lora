@@ -52,7 +52,9 @@ re-run — do not edit the STLs.
   0.5 mm, leaving 1.8 mm of wall between the two. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
 - **LED window in the lid**, a 4 × 6 mm **stadium** cut right through, over the two LEDs —
-  the white one on GPIO35 and the charger's own indicator, hence the label `STATUS`. It is
+  the charger's own indicator, which lights only on USB, and the white one on GPIO35, which the
+  firmware blinks — hence `CHG/TX`. Not `PWR`: on battery both LEDs are dark while the node is
+  perfectly alive, and a lamp marked PWR that never lights would read as a dead node. It is
   11.3 mm in from the USB end and 5 mm in from the nearest long edge, and its outer face is
   dished 0.6 mm wider and 0.8 mm deep, which spreads the light and makes it read as an
   indicator rather than a hole. `LED_WIN_T = 0.6` leaves a skin of PETG
@@ -100,7 +102,7 @@ shown up at all. `check()` now holds every stroke above the nozzle.
 
 | Where | Text |
 |---|---|
-| Lid, outer face | `LoRa`, and `STATUS` beside the window |
+| Lid, outer face | `LoRa`, and `CHG/TX` beside the window |
 | USB end wall, outside | `USB-C` |
 | Service end wall, outside | `ANT`, `REED` |
 | Cell-side wall, outside | `ON` above the lever slot, `OFF` below it |

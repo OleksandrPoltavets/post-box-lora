@@ -96,8 +96,10 @@ LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long
 LED_WIN_T = 0.0                               # 0 = cut right through. Set 0.6 to leave a skin
                                               # of PETG instead, which the LEDs glow through.
 LED_DISH_W, LED_DISH_D = 0.6, 0.8             # shallow dish around the window, outer face
-LED_TEXT = "STATUS"                           # the window shows two LEDs: the white user LED
-                                              # on GPIO35 and the charger's own indicator
+LED_TEXT = "CHG/TX"                           # the window shows two LEDs: the charger's, which
+                                              # lights only on USB, and the white one on GPIO35,
+                                              # which the firmware blinks. Not "PWR": on battery
+                                              # both are dark while the node is perfectly alive.
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
 # M2 x 12 screws cutting their own thread in the plastic — no brass inserts.
