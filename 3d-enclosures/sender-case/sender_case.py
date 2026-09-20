@@ -80,9 +80,9 @@ REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0
 REED_SLOT_H = REED_WIRE_D + 0.8
 USB_W = USB_SOCKET_W + 2 * USB_CLR            # opening for a USB-C plug, -Y end wall
 USB_H = USB_SOCKET_H + 2 * USB_CLR            # both derived from the socket, not guessed
-RAIL_W, RAIL_IN = 1.8, 1.0                    # lid rails: width, and how far in from the PCB
-                                              # edge they sit — over the floor supports, inside
-                                              # the same flat edge strip
+RAIL_W, RAIL_IN = 1.0, 1.45                   # lid rails: width, and how far in from the PCB
+                                              # edge they sit — inside the flat edge strip, and
+                                              # far enough in to stay off the lip on the +X side
 PCB_EDGE_FLAT = 2.0                           # flat strip along each long edge, underside:
                                               # the pin header pads, measured 2026-09-20
 SUP_W, SUP_IN = 1.8, 1.0                      # floor supports sit inside that strip
@@ -470,9 +470,9 @@ def check():
         ("supports line up under the lid rails",
          1.0 - abs(SUP_IN - RAIL_IN), 0.0),
         ("lid rails sit on the PCB, not past its edge", RAIL_IN - RAIL_W / 2, 0.05),
-        # a rail may merge with the lip, but must not stand outside it and foul the base wall
-        ("lid rails inside the lip's outer face",
-         (INNER_W / 2 - LIP_GAP) - (board_cx + BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
+        # the rail must stand clear of the lip, not merge into it and look like a lump
+        ("lid rail clear of the lip's inner face",
+         (INNER_W / 2 - LIP_GAP - WALL) - (board_cx + BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.3),
         ("lid rails inside the flat edge strip", PCB_EDGE_FLAT - (RAIL_IN + RAIL_W / 2), 0.0),
         ("board cannot slide when a plug is pushed in",
          1.0 - ((board_cy + BOARD_L / 2 + GAP / 2) - (board_cy + BOARD_L / 2)), 0.0),
