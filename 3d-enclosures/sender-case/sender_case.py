@@ -47,8 +47,8 @@ SW_ROOM = 9.0                                 # corner kept free at the USB end 
 
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 2.4
-END_WALL = 5.5                                # only as thick as the lid inserts need:
-                                              # 2.25 mm of brass plus 1.6 mm of plastic a side
+END_WALL = 5.0                                # only as thick as the lid screws need:
+                                              # a 1.7 mm pilot plus 1.6 mm of plastic a side
 BOARD_BAY_W = BOARD_W + 2 * BTN_OUT + GAP     # the buttons need the width, not the PCB
 DIVIDER = 2.0
 BAY_W = CELL_D + GAP
@@ -77,9 +77,11 @@ LED_WIN_T = 0.0                               # 0 = cut right through. Set 0.6 t
                                               # of PETG instead, which the LEDs glow through.
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
-# M1.6 x 6 screws into brass heat-set inserts, M1.6 x 4 long x 2.5 OD
-SCREW_CLEAR_D, SCREW_HEAD_D = 1.9, 3.4
-INSERT_D, INSERT_DEPTH = 2.25, 4.6            # hole is under the 2.5 OD: brass melts in
+# M2 x 12 screws cutting their own thread in the plastic — no brass inserts.
+# For M1.6 into brass inserts instead: SCREW_CLEAR_D 1.9, HEAD 3.4, INSERT_D 2.25, DEPTH 4.6.
+SCREW_CLEAR_D, SCREW_HEAD_D = 2.3, 4.2
+SCREW_LEN = 12.0
+INSERT_D, INSERT_DEPTH = 1.7, SCREW_LEN - LID_T + 0.6   # pilot hole for a self-tapping M2
 SCREW_EDGE = 4.5                              # insert centre to the outside face, at the corner
 SCREW_DEPTH = INSERT_DEPTH
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
@@ -223,6 +225,14 @@ def lid():
     return p
 
 
+def outer_clearance(x, y):
+    """Shortest distance from a point to the outside surface of the rounded shell."""
+    dx, dy = abs(x) - (OUT_W / 2 - R_SIDE), abs(y) - (OUT_L / 2 - R_SIDE)
+    if dx > 0 and dy > 0:                     # in a rounded corner
+        return R_SIDE - math.hypot(dx, dy)
+    return min(OUT_W / 2 - abs(x), OUT_L / 2 - abs(y))
+
+
 def check():
     """Numeric audit: clearances, and no cut allowed to swallow a screw hole."""
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
@@ -266,9 +276,11 @@ def check():
         ("antenna beside the terminal",
          (ant_cx - ANT_BODY_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
         ("antenna body inside the bay", INNER_W / 2 - (ant_cx + ANT_BODY_D / 2), 0.4),
-        ("antenna clear of the inserts in z",
-         (BASE_H - INSERT_DEPTH) - (ant_cz + ANT_SMA_D / 2), 0.4),
-        ("screw bites into the insert", 6.0 - LID_T - 1.0, 2.0),
+        ("antenna clear of the screw holes in x",
+         (SCREW_DX - INSERT_D / 2) - (ant_cx + ANT_SMA_D / 2), 0.4),
+        ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
+        ("pilot hole does not break through the base",
+         BASE_H - INSERT_DEPTH, 1.5),
         ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
         ("room in the switch corner",
          (cell_cy - CELL_L / 2) - (-INNER_L / 2) - 2.0, SW_H + 1.0),
@@ -282,15 +294,12 @@ def check():
          (FLOOR + INNER_H - LIP_H) - (sw_z0 + SW_L), 0.4),
 
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
-        # near the rounded corner the nearest outside surface is the fillet arc
-        ("plastic outside each insert at the corner",
-         R_SIDE - math.hypot(max(0.0, SCREW_DX - (OUT_W / 2 - R_SIDE)),
-                             max(0.0, (INNER_L / 2 + END_WALL / 2) - (OUT_L / 2 - R_SIDE)))
-         - INSERT_D / 2, 1.5),
-        ("plastic outside each screw head at the corner",
-         R_SIDE - math.hypot(max(0.0, SCREW_DX - (OUT_W / 2 - R_SIDE)),
-                             max(0.0, (INNER_L / 2 + END_WALL / 2) - (OUT_L / 2 - R_SIDE)))
-         - SCREW_HEAD_D / 2, 0.8),
+        # the shell is a rounded rectangle, so measure to whichever surface is nearest
+        ("plastic outside each pilot hole",
+         outer_clearance(SCREW_DX, INNER_L / 2 + END_WALL / 2) - INSERT_D / 2, 1.5),
+        # the head bears on the flat lid, so it only has to stay inside the outline
+        ("screw head sits within the lid",
+         outer_clearance(SCREW_DX, INNER_L / 2 + END_WALL / 2) - SCREW_HEAD_D / 2, 0.3),
         ("LED window lands over the board",
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
 
