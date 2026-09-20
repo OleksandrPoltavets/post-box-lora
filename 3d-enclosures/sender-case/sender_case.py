@@ -36,6 +36,8 @@ CAP_D, CAP_H = 0.0, 13.0                      # bounce capacitor socket, off by 
 GAP = 1.2                                     # clearance around each part
 
 ANT_SMA_D = 6.5                               # SMA bulkhead hole, antenna screws on outside
+ANT_FLAT_W = 5.9                              # it is a D-hole: flat to opposite edge, which is
+                                              # what stops the connector turning
 ANT_BODY_D = 9.0                              # widest part of the connector inside the case
 ANT_BODY_L = 4.0                              # rigid connector behind the nut
 ANT_STIFF = 15.0                              # the pigtail's first 15 mm will not bend
@@ -65,12 +67,13 @@ PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 # --- holes and rounding ---------------------------------------------------
 REED_HOLE_D = 5.0
 USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end wall
+RAIL_W, RAIL_IN = 3.0, 3.0                    # lid rails: width, and how far in from the PCB
+                                              # edge they sit, to stay off the lid lip
 LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
 LED_FROM_USB = 11.3                           # LED centre, off the board's USB end
 LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long edge
-LED_WIN_T = 0.6                               # leave this much lid over the LEDs: thin PETG
-                                              # glows through and the box stays closed.
-                                              # Set 0 for an open hole.
+LED_WIN_T = 0.0                               # 0 = cut right through. Set 0.6 to leave a skin
+                                              # of PETG instead, which the LEDs glow through.
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
 # M1.6 x 6 screws into brass heat-set inserts, M1.6 x 4 long x 2.5 OD
@@ -110,6 +113,13 @@ def rounded_slab(w, l, h, round_bottom=True, round_top=True):
     if round_top:
         rims += s.edges().group_by(Axis.Z)[-1]
     return fillet(rims, r) if rims else s
+
+
+def d_hole(dia, flat_w, depth):
+    """A D-shaped hole lying along Y: a circle with one side flattened."""
+    cyl = Rot(90, 0, 0) * Cylinder(dia / 2, depth)
+    keep = Pos(0, 0, flat_w / 2 - dia / 2) * Box(dia, depth, flat_w)
+    return cyl & keep
 
 
 def base():
@@ -173,8 +183,7 @@ def base():
 
     # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
     # open space between that wall and the end of the board.
-    p -= Pos(ant_cx, OUT_L / 2, ant_cz) * Rot(90, 0, 0) * Cylinder(
-        ANT_SMA_D / 2, 3 * END_WALL)
+    p -= Pos(ant_cx, OUT_L / 2, ant_cz) * d_hole(ANT_SMA_D, ANT_FLAT_W, 3 * END_WALL)
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
@@ -193,8 +202,8 @@ def lid():
     # rails press the board's bare long edges; they clear the USB socket in the middle
     if PRESS_PAD_H > 0.4:
         for sx in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_W / 2 - 1.0), board_cy + 6.0,
-                     -PRESS_PAD_H / 2) * Box(3, BOARD_L - 26, PRESS_PAD_H)
+            p += Pos(board_cx + sx * (BOARD_W / 2 - RAIL_IN), board_cy + 6.0,
+                     -PRESS_PAD_H / 2) * Box(RAIL_W, BOARD_L - 26, PRESS_PAD_H)
     # window over the board LED. It runs across the board, so it shows the LED
     # whichever long edge it sits near.
     led_x = board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE)
@@ -272,22 +281,27 @@ def check():
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
         ("LED window lands over the board",
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
-        ("LED window clear of the lid rail in x",
-         (BOARD_W / 2 - 2.5) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2), 0.4),
+
         ("LED window clear of the lid lip in x",
          (BOARD_BAY_W / 2 + DIVIDER / 2) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2)
          - WALL, 0.4),
         ("LED window clear of the lid lip in y",
          (board_cy - BOARD_L / 2 + LED_FROM_USB - LED_WIN_L / 2)
          - (-INNER_L / 2 + WALL), 0.4),
-        ("LED window clear of the lid rail in y",
-         (board_cy + 6.0 - (BOARD_L - 26) / 2)
-         - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2), 0.4),
+        # the window and the rails may share an x band as long as they miss in y
+        ("LED window clear of the lid rails",
+         max((BOARD_W / 2 - RAIL_IN - RAIL_W / 2)
+             - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2),
+             (board_cy + 6.0 - (BOARD_L - 26) / 2)
+             - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2)), 0.4),
         ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
         ("bay wide enough for the buttons", BOARD_BAY_W - BOARD_W - 2 * BTN_OUT, 0.4),
         ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
         ("lid rails sit on the PCB, not past it",
-         BOARD_W / 2 - (BOARD_W / 2 - 1.0 + 1.5), -0.6),
+         BOARD_W / 2 - (BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
+        ("lid rails clear of the lid lip",
+         (BOARD_BAY_W / 2 - WALL - LIP_GAP)
+         - (BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
         ("board sits against the USB wall",
          1.0 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2)), 0.0),
         ("terminal fits between board and wall",

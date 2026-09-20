@@ -21,7 +21,8 @@ re-run — do not edit the STLs.
   with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm
   wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
   wall stops it one way, the terminal nest the other. Two lid rails press its bare long edges,
-  clear of the USB socket and the spring antenna in the middle.
+  clear of the USB socket and the spring antenna in the middle. They sit 3 mm in from the PCB
+  edge, which keeps them off the lid lip (0.85 mm) and off the LED window.
 
 - **Service end (+Y), side by side:** the screw terminal with the 5 mm reed cable hole behind it,
   and the **SMA bulkhead**. Behind the SMA is a 19 mm straight run: 4 mm of rigid connector plus
@@ -33,10 +34,13 @@ re-run — do not edit the STLs.
 - **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
   so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
-- **LED window in the lid**, 4 × 6 mm, over the two LEDs: 11.3 mm in from the USB end and 5 mm in
-  from the nearest long edge. It is **not a hole**: 0.6 mm of PETG is left, which the LEDs glow
-  through, so nothing gets in. `LED_WIN_T = 0` makes it an open hole instead. `LED_SIDE` picks
-  which long edge — if the print lands it over plain PCB, set `-1` and re-print the lid only.
+- **LED window in the lid**, 4 × 6 mm, cut right through, over the two LEDs: 11.3 mm in from the
+  USB end and 5 mm in from the nearest long edge. `LED_WIN_T = 0.6` leaves a skin of PETG
+  instead, which the LEDs glow through. `LED_SIDE` picks which long edge — if the print lands it
+  over plain PCB, set `-1` and re-print the lid only.
+- **The SMA hole is a D, not a circle**: 6.5 mm across, 5.9 mm from the flat to the opposite
+  edge. The flat is what stops the connector turning when the antenna is screwed on. Check
+  `ANT_FLAT_W` against your connector.
 - **The mating rims are square.** Only the vertical corners and the two outer faces are rounded,
   so base and lid close flat on each other.
 - **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four
