@@ -2,6 +2,12 @@
 
 Case for the sender: Heltec Wireless Stick Lite V3 plus one tabbed 18650 cell.
 
+**Current design: `sender-case/` — our own, see its README.**
+`WPMesh2_*.stl` and the `.3mf` are the first attempt, printed 2026-09-19 and **rejected**: the
+model is built around three bought parts we do not have and do not need — a round waterproof
+USB-C panel socket, an SMA bulkhead with pigtail, and a 12 mm waterproof button. Without them
+the print has three open holes and nothing to mount in them. Kept for reference.
+
 ## Source
 
 "Waterproof case for Meshtastic" by Marcus_13 — https://www.thingiverse.com/thing:7144010
