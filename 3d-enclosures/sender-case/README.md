@@ -25,19 +25,22 @@ re-run — do not edit the STLs.
 - **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
   so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
-- **LED window in the lid**, 4 × 16 mm, 11.3 mm in from the USB end. It runs across the board, so
-  the LED shows whichever long edge it sits near. Check `LED_FROM_USB` against your board.
+- **LED window in the lid**, 4 × 6 mm, over the two LEDs: 11.3 mm in from the USB end and 5 mm in
+  from the nearest long edge. `LED_SIDE` picks which long edge — if the print lands the window
+  over plain PCB, set it to `-1` and re-run.
 - **The mating rims are square.** Only the vertical corners and the two outer faces are rounded,
   so base and lid close flat on each other.
-- **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four M3
-  self-tapping screws: 3.2 mm countersunk clearance in the lid, 2.6 mm pilot in the base.
+- **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four
+  **M1.6 × 6 screws into M1.6 brass heat-set inserts** (4 mm long, 2.5 mm OD). The base has
+  2.25 mm holes, 4.6 mm deep — under the insert's outside diameter, because the brass is melted
+  in with a soldering iron. The lid has 1.9 mm clearance holes, countersunk to 3.4 mm.
 
 ## Parts these pockets assume — measure yours before printing
 
 | Part | Assumed | Change in `sender_case.py` |
 |---|---|---|
 | Slide switch (measured 2026-09-20) | body 15 × 5.7 × 5.5 mm, 19.5 mm over the lugs, lever 3 × 3 mm standing 4 mm proud and sweeping 6.7 mm | `SW_L`, `SW_H`, `SW_D`, `SW_LUG_L`, `SW_ACT_*`, `SW_SLOT_L` |
-| Screw terminal, KF301 class, 5 mm pitch | 10.2 × 8.4 × 10.0 mm | `TERM_L`, `TERM_W`, `TERM_H` |
+| Screw terminal, KF301 class, 5 mm pitch | 10.2 × 8.4 × 10.0 mm — **still unmeasured** | `TERM_L`, `TERM_W`, `TERM_H` |
 
 The switch is too big for a wall pocket, so it sits **inside** the case against the end wall,
 between two printed ribs, with a drop of hot glue. The wall is thinned to 2 mm behind a finger

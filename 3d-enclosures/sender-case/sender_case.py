@@ -50,12 +50,16 @@ PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 # --- holes and rounding ---------------------------------------------------
 REED_HOLE_D = 5.0
 USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end wall
-LED_SLOT_W, LED_SLOT_L = 4.0, 16.0            # window in the lid over the board LED
-LED_FROM_USB = 11.3                           # LED centre, measured off the board's USB end
+LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
+LED_FROM_USB = 11.3                           # LED centre, off the board's USB end
+LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long edge
+LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
+                                              # lands the window over plain PCB, use -1.
 ANTENNA_HOLE_D = 0.0                          # set 6.5 for an external SMA bulkhead
-SCREW_CLEAR_D, SCREW_PILOT_D = 3.2, 2.6       # M3 self-tapping
-SCREW_DX, SCREW_DEPTH = 19.0, 8.0             # screws sit in the end walls, clear of the
-                                              # switch pocket and above the USB recess
+# M1.6 x 6 screws into brass heat-set inserts, M1.6 x 4 long x 2.5 OD
+SCREW_CLEAR_D, SCREW_HEAD_D = 1.9, 3.4
+INSERT_D, INSERT_DEPTH = 2.25, 4.6            # hole is under the 2.5 OD: brass melts in
+SCREW_DX, SCREW_DEPTH = 19.0, INSERT_DEPTH
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 
 # the board sits hard against the USB end wall, so a plug can reach the socket
@@ -139,10 +143,10 @@ def base():
         p -= Pos(board_cx, -OUT_L / 2, FLOOR + INNER_H - 7) * Rot(90, 0, 0) * Cylinder(
             ANTENNA_HOLE_D / 2, 3 * END_WALL)
 
-    # lid screws: pilot holes down into the end walls
+    # lid screws: insert holes down into the end walls
     for x, y in screw_xy:
-        p -= Pos(x, y, BASE_H - SCREW_DEPTH / 2 + 0.01) * Cylinder(
-            SCREW_PILOT_D / 2, SCREW_DEPTH)
+        p -= Pos(x, y, BASE_H - INSERT_DEPTH / 2 + 0.01) * Cylinder(
+            INSERT_D / 2, INSERT_DEPTH)
     return p
 
 
@@ -154,15 +158,16 @@ def lid():
     # rails press the board's bare long edges; they clear the USB socket in the middle
     if PRESS_PAD_H > 0.4:
         for sx in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 1.5), board_cy + 3.0,
-                     -PRESS_PAD_H / 2) * Box(3, BOARD_L - 16, PRESS_PAD_H)
+            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 1.5), board_cy + 6.0,
+                     -PRESS_PAD_H / 2) * Box(3, BOARD_L - 26, PRESS_PAD_H)
     # window over the board LED. It runs across the board, so it shows the LED
     # whichever long edge it sits near.
-    p -= Pos(board_cx, board_cy - BOARD_L / 2 + LED_FROM_USB, LID_T / 2) * Box(
-        LED_SLOT_L, LED_SLOT_W, LID_T + 2)
+    p -= Pos(board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE),
+             board_cy - BOARD_L / 2 + LED_FROM_USB, LID_T / 2) * Box(
+        LED_WIN_W, LED_WIN_L, LID_T + 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
-        p -= Pos(x, y, LID_T) * Cone(SCREW_CLEAR_D / 2 + 1.2, SCREW_CLEAR_D / 2, 1.2)
+        p -= Pos(x, y, LID_T) * Cone(SCREW_HEAD_D / 2, SCREW_CLEAR_D / 2, 1.0)
     return p
 
 
@@ -193,8 +198,8 @@ def check():
 
     fails = []
     for x, y in screw_xy:
-        screw = box(x, y, BASE_H - SCREW_DEPTH / 2, SCREW_PILOT_D + 2.0,
-                    SCREW_PILOT_D + 2.0, SCREW_DEPTH)
+        screw = box(x, y, BASE_H - INSERT_DEPTH / 2, INSERT_D + 2.0,
+                    INSERT_D + 2.0, INSERT_DEPTH)
         for name, cut in cuts.items():
             gap = overlap(screw, cut)
             if gap > 0:
@@ -209,6 +214,15 @@ def check():
          BOARD_BAY_W - (SW_L + 0.6 + 4.0), 0.0),
         ("lever reaches past the panel", SW_ACT_OUT - SW_PANEL, 1.0),
         ("finger recess wider than the lever sweep", SW_DIMPLE_W - SW_SLOT_L, 1.0),
+        ("screw bites into the insert", 6.0 - LID_T - 1.0, 2.0),
+        ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
+        ("LED window lands over the board",
+         (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
+        ("LED window clear of the lid rail in x",
+         (BOARD_BAY_W / 2 - 3.0) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2), 0.4),
+        ("LED window clear of the lid rail in y",
+         (board_cy + 6.0 - (BOARD_L - 26) / 2)
+         - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2), 0.4),
         ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
         ("board fits its bay in x", BOARD_BAY_W - BOARD_W, 0.4),
         ("board sits against the USB wall",
