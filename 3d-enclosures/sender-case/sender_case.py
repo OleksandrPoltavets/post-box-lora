@@ -33,14 +33,17 @@ CAP_D, CAP_H = 0.0, 13.0                      # bounce capacitor socket, off by 
 GAP = 1.2                                     # clearance around each part
 
 ANT_SMA_D = 6.5                               # SMA bulkhead hole, antenna screws on outside
-ANT_ROOM = 10.0                               # space kept behind it for the connector body
+ANT_BODY_D = 9.0                              # widest part of the connector inside the case
+ANT_ROOM = ANT_BODY_D + 2.0                   # clear length of the corner it sits in
+ANT_RUN = 22.0                                # straight room the connector needs behind the nut
 
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 2.4
 END_WALL = 6.5                                # thick: it carries the lid screws
-BAY_W = CELL_D + GAP
 BOARD_BAY_W = BOARD_W + GAP
 DIVIDER = 2.0
+# the cell bay is also the antenna connector's run, so it takes whichever is wider
+BAY_W = max(CELL_D + GAP, ANT_RUN - DIVIDER)
 INNER_W = BAY_W + DIVIDER + BOARD_BAY_W
 CAP_ROOM = (CAP_D + 3.0) if CAP_D else 0.0
 INNER_L = max(CELL_L + GAP + CAP_ROOM + ANT_ROOM, BOARD_L + GAP + TERM_W + 2.0)
@@ -97,8 +100,10 @@ def base():
     p = rounded_slab(OUT_W, OUT_L, BASE_H, round_top=False)
     p -= Pos(0, 0, FLOOR + INNER_H / 2) * Box(INNER_W, INNER_L, INNER_H)
 
-    # divider between cell and board; wires pass over it
-    p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, 0, FLOOR + 6) * Box(DIVIDER, INNER_L, 12)
+    # divider between cell and board; wires pass over it. It stops short of the antenna
+    # corner, so the connector has a clear run across the cell bay.
+    p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ANT_ROOM / 2, FLOOR + 6) * Box(
+        DIVIDER, INNER_L - ANT_ROOM, 12)
 
     # board: four posts to lift it off the floor
     for sx in (-1, 1):
@@ -149,10 +154,10 @@ def base():
     p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
         USB_W + 3.0, END_WALL, USB_H + 2.0)
 
-    # SMA bulkhead in the USB end wall, cell side: the antenna screws on outside, the
-    # pigtail runs the short way to the board's LoRa socket at that same end
-    p -= Pos(cell_cx, -OUT_L / 2, FLOOR + INNER_H / 2) * Rot(90, 0, 0) * Cylinder(
-        ANT_SMA_D / 2, 3 * END_WALL)
+    # SMA bulkhead in the cell-side long wall, in the corner the cell is kept out of.
+    # The connector lies across the cell bay, where nothing blocks it for ANT_RUN mm.
+    p -= Pos(-OUT_W / 2, -INNER_L / 2 + ANT_ROOM / 2, FLOOR + INNER_H / 2) * Rot(
+        0, 90, 0) * Cylinder(ANT_SMA_D / 2, 4 * WALL)
     # rib that keeps the cell out of the connector's room
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
@@ -203,8 +208,8 @@ def check():
         "USB recess": box(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z,
                           USB_W + 3.0, END_WALL, USB_H + 2.0),
         "reed hole": box(board_cx, OUT_L / 2, FLOOR + 4.5, REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
-        "antenna hole": box(cell_cx, -OUT_L / 2, FLOOR + INNER_H / 2,
-                            ANT_SMA_D, 3 * END_WALL, ANT_SMA_D),
+        "antenna hole": box(-OUT_W / 2, -INNER_L / 2 + ANT_ROOM / 2, FLOOR + INNER_H / 2,
+                            4 * WALL, ANT_SMA_D, ANT_SMA_D),
         "switch lever slot": box(board_cx, OUT_L / 2, sw_z,
                                  SW_SLOT_L, 3 * END_WALL, SW_ACT_H + 0.6),
         "switch finger recess": box(board_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z,
@@ -233,11 +238,11 @@ def check():
         ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
         ("room behind the antenna connector",
          (cell_cy - CELL_L / 2) - (-INNER_L / 2) - 2.0, 8.0),
-        ("antenna hole fits the bay width", BAY_W - ANT_SMA_D, 4.0),
-        ("antenna hole clear of the inserts",
-         abs(cell_cx - (-SCREW_DX)) - (ANT_SMA_D + INSERT_D) / 2, 1.0),
-        ("antenna hole clear of the USB recess",
-         (board_cx - (USB_W + 3.0) / 2) - (cell_cx + ANT_SMA_D / 2), 1.0),
+        ("straight run for the antenna connector", BAY_W + DIVIDER - ANT_RUN, 0.0),
+        ("antenna corner long enough for its body", ANT_ROOM - ANT_BODY_D, 1.0),
+        ("antenna hole below the lid lip",
+         (FLOOR + INNER_H - LIP_H) - (FLOOR + INNER_H / 2 + ANT_SMA_D / 2), 0.4),
+        ("antenna hole above the floor", INNER_H / 2 - ANT_SMA_D / 2, 0.4),
         ("terminal top below the switch", (sw_z - SW_H / 2) - (FLOOR + TERM_H), 0.4),
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
         ("LED window lands over the board",
