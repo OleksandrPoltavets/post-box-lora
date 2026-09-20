@@ -138,6 +138,9 @@ cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
 # the two floor rails the board lies on: one definition, used by the model and the checks
 sup_l = BOARD_L - SUP_FROM_USB - (PCB_CORNER_R + 1.0)
+# the end stop: starts inside the PCB's rounded corner, ends short of the antenna's run
+stop_x0 = board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5
+stop_x1 = ant_cx - ANT_BODY_D / 2 - 1.0
 sup_cy = board_cy - BOARD_L / 2 + SUP_FROM_USB + sup_l / 2
 SCREW_DX = OUT_W / 2 - SCREW_EDGE             # as close to the side walls as the rounding allows
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
@@ -218,8 +221,7 @@ def base():
     # stop at the board's far end, so pushing a USB plug in cannot shove the board inward.
     # It sits on the straight part of that edge, inside the PCB's rounded corners, and to the
     # cell side of the antenna connector's run.
-    stop_x0 = board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5
-    stop_w = (ant_cx - ANT_BODY_D / 2 - 1.0) - stop_x0
+    stop_w = stop_x1 - stop_x0
     p += Pos(stop_x0 + stop_w / 2, board_cy + BOARD_L / 2 + GAP / 2 + 1.0,
              FLOOR + (FLOOR + BOARD_POST_H + PCB_T + 4.0 - FLOOR) / 2) * Box(
         stop_w, 2.0, BOARD_POST_H + PCB_T + 4.0)
@@ -519,12 +521,10 @@ def check():
          1.0 - ((board_cy + BOARD_L / 2 + GAP / 2) - (board_cy + BOARD_L / 2)), 0.0),
         ("end stop grips the PCB edge, not just below it",
          (FLOOR + BOARD_POST_H + PCB_T + 4.0) - (FLOOR + BOARD_POST_H + PCB_T), 2.0),
-        ("end stop inside the PCB's rounded corners",
-         PCB_CORNER_R + 0.5 - PCB_CORNER_R, 0.0),
-        ("end stop clear of the antenna run",
-         (ant_cx - ANT_BODY_D / 2) - (board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5
-                                      + ((ant_cx - ANT_BODY_D / 2 - 1.0)
-                                         - (board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5))), 0.4),
+        ("end stop presses the straight part of the edge",
+         stop_x0 - (board_cx - BOARD_W / 2 + PCB_CORNER_R), 0.2),
+        ("end stop clear of the antenna run", (ant_cx - ANT_BODY_D / 2) - stop_x1, 0.4),
+        ("end stop wide enough to hold the board", stop_x1 - stop_x0, 4.0),
         ("wall left between the USB nest and its recess",
          END_WALL - USB_NEST_D - USB_RECESS_D, 1.5),
         ("plug tip reaches the socket",
