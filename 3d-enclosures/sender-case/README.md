@@ -51,8 +51,11 @@ re-run — do not edit the STLs.
   Inside, it is hollowed 1.2 mm for the part of the socket that overhangs the board's edge by
   0.5 mm, leaving 1.8 mm of wall between the two. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
-- **LED window in the lid**, 4 × 6 mm, cut right through, over the two LEDs: 11.3 mm in from the
-  USB end and 5 mm in from the nearest long edge. `LED_WIN_T = 0.6` leaves a skin of PETG
+- **LED window in the lid**, a 4 × 6 mm **stadium** cut right through, over the two LEDs —
+  the white one on GPIO35 and the charger's own indicator, hence the label `STATUS`. It is
+  11.3 mm in from the USB end and 5 mm in from the nearest long edge, and its outer face is
+  dished 0.6 mm wider and 0.8 mm deep, which spreads the light and makes it read as an
+  indicator rather than a hole. `LED_WIN_T = 0.6` leaves a skin of PETG
   instead, which the LEDs glow through. `LED_SIDE` picks which long edge — if the print lands it
   over plain PCB, set `-1` and re-print the lid only.
 - **The SMA hole is a D, not a circle**: 6.5 mm across, 5.9 mm from the flat to the opposite
@@ -97,7 +100,7 @@ shown up at all. `check()` now holds every stroke above the nozzle.
 
 | Where | Text |
 |---|---|
-| Lid, outer face | `LoRa`, and `LED` beside the window |
+| Lid, outer face | `LoRa`, and `STATUS` beside the window |
 | USB end wall, outside | `USB-C` |
 | Service end wall, outside | `ANT`, `REED` |
 | Cell-side wall, outside | `ON` above the lever slot, `OFF` below it |

@@ -95,6 +95,9 @@ LED_FROM_USB = 11.3                           # LED centre, off the board's USB 
 LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long edge
 LED_WIN_T = 0.0                               # 0 = cut right through. Set 0.6 to leave a skin
                                               # of PETG instead, which the LEDs glow through.
+LED_DISH_W, LED_DISH_D = 0.6, 0.8             # shallow dish around the window, outer face
+LED_TEXT = "STATUS"                           # the window shows two LEDs: the white user LED
+                                              # on GPIO35 and the charger's own indicator
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
 # M2 x 12 screws cutting their own thread in the plastic — no brass inserts.
@@ -322,14 +325,19 @@ def lid():
     led_y = board_cy - BOARD_L / 2 + LED_FROM_USB
     if LED_WIN_T:                                   # thinned panel, opened from inside
         # the lid plate spans z 0..LID_T, so the pocket opens at z = 0, its underside
-        p -= Pos(led_x, led_y, (LID_T - LED_WIN_T) / 2) * Box(
-            LED_WIN_W, LED_WIN_L, LID_T - LED_WIN_T)
+        p -= Pos(led_x, led_y, (LID_T - LED_WIN_T) / 2) * Rot(90, 0, 0) * oval_hole(
+            LED_WIN_L, LED_WIN_W, LID_T - LED_WIN_T)
     else:
-        p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
+        p -= Pos(led_x, led_y, LID_T / 2) * Rot(90, 0, 0) * oval_hole(
+            LED_WIN_L, LED_WIN_W, LID_T + 2)
+    # a shallow dish around it, so the light spreads and it reads as an indicator
+    p -= Pos(led_x, led_y, LID_T - LED_DISH_D / 2) * Rot(90, 0, 0) * oval_hole(
+        LED_WIN_L + 2 * LED_DISH_W, LED_WIN_W + 2 * LED_DISH_W, LED_DISH_D)
     p -= Pos(0, 8.0, LID_T - ENGRAVE) * FACE_UP * engrave(
         "LoRa", LOGO_SIZE, ENGRAVE * 2, bold=False)
-    p -= Pos(led_x - LED_WIN_W / 2 - 2.0 - 5.5, led_y, LID_T - ENGRAVE) * FACE_UP * engrave(
-        "LED", MARK_SIZE, ENGRAVE * 2)
+    p -= Pos(led_x - LED_WIN_W / 2 - 2.0 - text_width(LED_TEXT, MARK_SIZE) / 2, led_y,
+             LID_T - ENGRAVE) * FACE_UP * engrave(
+        LED_TEXT, MARK_SIZE, ENGRAVE * 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         # counterbore from the top: the head drops in level with the lid
@@ -405,6 +413,10 @@ def check():
         # nothing thinner than the nozzle can be printed or engraved
         ("hole labels thick enough to print", MARK_SIZE * BOLD_STEM - NOZZLE, 0.05),
         ("ON / OFF thick enough to print", STATE_SIZE * BOLD_STEM - NOZZLE, 0.05),
+        ("LED dish leaves lid under it", LID_T - LED_DISH_D - 1.0, 1.0),
+        ("LED dish clear of the lid rail",
+         (BOARD_W / 2 - RAIL_IN - RAIL_W / 2)
+         - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2 + LED_DISH_W), 0.3),
         ("ON sits under the rim",
          BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + STATE_SIZE), 1.0),
         ("OFF sits above the floor",
@@ -419,7 +431,7 @@ def check():
          - ((term_cx - 3.0) + text_width("REED", MARK_SIZE) / 2), 0.4),
         ("LED label clear of its window and the lid edge",
          (board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE) - LED_WIN_W / 2 - 2.0
-          - text_width("LED", MARK_SIZE)) - (-(OUT_W / 2 - R_SIDE)), 1.0),
+          - text_width(LED_TEXT, MARK_SIZE)) - (-(OUT_W / 2 - R_SIDE)), 1.0),
         ("USB-C label fits the end wall",
          (OUT_W / 2 - R_SIDE) - (board_cx + text_width("USB-C", MARK_SIZE) / 2), 0.4),
         ("labels stay on the wall",
