@@ -22,6 +22,13 @@ re-run — do not edit the STLs.
   antenna in the middle.
 - **Service end (+Y):** 5 mm reed cable hole, a nest for the screw terminal, and a pocket for the
   slide switch with its lever slot through the wall.
+- **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
+  so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
+  plug reach the socket — so the wall is also the board's end stop.
+- **LED window in the lid**, 4 × 16 mm, 11.3 mm in from the USB end. It runs across the board, so
+  the LED shows whichever long edge it sits near. Check `LED_FROM_USB` against your board.
+- **The mating rims are square.** Only the vertical corners and the two outer faces are rounded,
+  so base and lid close flat on each other.
 - **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four M3
   self-tapping screws: 3.2 mm countersunk clearance in the lid, 2.6 mm pilot in the base.
 

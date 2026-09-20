@@ -46,39 +46,52 @@ PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 
 # --- holes and rounding ---------------------------------------------------
 REED_HOLE_D = 5.0
+USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end wall
+LED_SLOT_W, LED_SLOT_L = 4.0, 16.0            # window in the lid over the board LED
+LED_FROM_USB = 11.3                           # LED centre, measured off the board's USB end
 ANTENNA_HOLE_D = 0.0                          # set 6.5 for an external SMA bulkhead
 SCREW_CLEAR_D, SCREW_PILOT_D = 3.2, 2.6       # M3 self-tapping
 SCREW_DX, SCREW_DEPTH = 19.0, 12.0            # screws sit in the end walls, clear of the switch
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 
+# the board sits hard against the USB end wall, so a plug can reach the socket
+board_cy = -(INNER_L / 2 - GAP / 2 - BOARD_L / 2)
 cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
             for sx in (-1, 1) for sy in (-1, 1)]
 
 
-def rounded_slab(w, l, h):
-    """Outer shell with soft vertical corners and softened top and bottom rims."""
+def rounded_slab(w, l, h, round_bottom=True, round_top=True):
+    """Outer shell: soft vertical corners, and soft rims only where nothing mates.
+
+    The faces where base and lid meet stay square, so the joint closes flat.
+    """
     s = Pos(0, 0, h / 2) * Box(w, l, h)
     s = fillet(s.edges().filter_by(Axis.Z), R_SIDE)
     r = min(R_EDGE, h / 3)   # a thin lid cannot take the full rim radius
-    s = fillet(s.edges().group_by(Axis.Z)[0] + s.edges().group_by(Axis.Z)[-1], r)
-    return s
+    rims = ShapeList()
+    if round_bottom:
+        rims += s.edges().group_by(Axis.Z)[0]
+    if round_top:
+        rims += s.edges().group_by(Axis.Z)[-1]
+    return fillet(rims, r) if rims else s
 
 
 def base():
-    p = rounded_slab(OUT_W, OUT_L, BASE_H)
+    p = rounded_slab(OUT_W, OUT_L, BASE_H, round_top=False)
     p -= Pos(0, 0, FLOOR + INNER_H / 2) * Box(INNER_W, INNER_L, INNER_H)
 
     # divider between cell and board; wires pass over it
     p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, 0, FLOOR + 6) * Box(DIVIDER, INNER_L, 12)
 
-    # board: four posts, and one end stop at the far end from the terminal
+    # board: four posts to lift it off the floor
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 4), sy * (BOARD_L / 2 - 4),
+            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 4), board_cy + sy * (BOARD_L / 2 - 4),
                      FLOOR + BOARD_POST_H / 2) * Box(5, 5, BOARD_POST_H)
-    p += Pos(board_cx, -(BOARD_L / 2 + GAP / 2 + 1.5), FLOOR + 4) * Box(BOARD_BAY_W, 3, 8)
+    # no end stops needed: the USB end wall stops the board one way,
+    # the terminal nest the other
 
     # screw terminal nest at the service end; it doubles as the board's other end stop
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
@@ -107,6 +120,13 @@ def base():
     p -= Pos(board_cx, INNER_L / 2 + 0.6, sw_z) * Box(SW_LUG_L + 1.0, 1.2, SW_H + 0.6)
     p -= Pos(board_cx, OUT_L / 2, sw_z) * Box(SW_ACT_L, 3 * END_WALL, SW_ACT_H + 0.6)
 
+    # USB-C opening in the far end wall, at the socket's height on the board
+    usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
+    p -= Pos(board_cx, -OUT_L / 2, usb_z) * Box(USB_W, 3 * END_WALL, USB_H)
+    # recess outside, so the plug's moulding can come close enough to seat
+    p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
+        USB_W + 5.0, END_WALL, USB_H + 4.0)
+
     if ANTENNA_HOLE_D:
         p -= Pos(board_cx, -OUT_L / 2, FLOOR + INNER_H - 7) * Rot(90, 0, 0) * Cylinder(
             ANTENNA_HOLE_D / 2, 3 * END_WALL)
@@ -119,15 +139,19 @@ def base():
 
 
 def lid():
-    p = rounded_slab(OUT_W, OUT_L, LID_T)
+    p = rounded_slab(OUT_W, OUT_L, LID_T, round_bottom=False)
     p += Pos(0, 0, -LIP_H / 2) * Box(INNER_W - 2 * LIP_GAP, INNER_L - 2 * LIP_GAP, LIP_H)
     p -= Pos(0, 0, -LIP_H / 2) * Box(INNER_W - 2 * LIP_GAP - 2 * WALL,
                                      INNER_L - 2 * LIP_GAP - 2 * WALL, LIP_H)
     # rails press the board's bare long edges; they clear the USB socket in the middle
     if PRESS_PAD_H > 0.4:
         for sx in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 1.5), -2.0, -PRESS_PAD_H / 2) * Box(
-                3, BOARD_L - 16, PRESS_PAD_H)
+            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 1.5), board_cy + 3.0,
+                     -PRESS_PAD_H / 2) * Box(3, BOARD_L - 16, PRESS_PAD_H)
+    # window over the board LED. It runs across the board, so it shows the LED
+    # whichever long edge it sits near.
+    p -= Pos(board_cx, board_cy - BOARD_L / 2 + LED_FROM_USB, LID_T / 2) * Box(
+        LED_SLOT_L, LED_SLOT_W, LID_T + 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         p -= Pos(x, y, LID_T) * Cone(SCREW_CLEAR_D / 2 + 1.2, SCREW_CLEAR_D / 2, 1.2)
