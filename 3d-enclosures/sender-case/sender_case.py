@@ -21,6 +21,10 @@ BOARD_L, BOARD_W, BOARD_H = 58.1, 22.6, 8.2   # HTIT-WSL_V3 datasheet, no header
 PCB_T = 1.6                                   # bare board thickness
 USB_SOCKET_W, USB_SOCKET_H = 9.0, 3.2         # the USB-C receptacle, sitting on the PCB top
 USB_CLR = 1.5                                 # clearance around it for the plug
+USB_PROUD = 0.5                               # the socket overhangs the board's end edge
+USB_NEST_D = 1.2                              # so the wall is hollowed for it, inner face
+USB_RECESS_D = 2.0                            # and dished on the outer face for the plug
+PCB_CORNER_R = 3.0                            # the far end of the board has rounded corners
 BTN_OUT = 1.4                                 # RST and USER buttons stand past both long edges
 BAT_CONN_H = 4.0                              # battery socket, on the BOTTOM face
 BAT_LEAD = 1.5                                # its wires run along the underside
@@ -193,6 +197,15 @@ def base():
         p += Pos(board_cx + sx * (BOARD_W / 2 + 0.3 + 1.0), board_cy, FLOOR + 5.0) * Box(
             2.0, 14.0, 10.0)
 
+    # stop at the board's far end, so pushing a USB plug in cannot shove the board inward.
+    # It sits on the straight part of that edge, inside the PCB's rounded corners, and to the
+    # cell side of the antenna connector's run.
+    stop_x0 = board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5
+    stop_w = (ant_cx - ANT_BODY_D / 2 - 1.0) - stop_x0
+    p += Pos(stop_x0 + stop_w / 2, board_cy + BOARD_L / 2 + GAP / 2 + 1.0,
+             FLOOR + (FLOOR + BOARD_POST_H + PCB_T + 4.0 - FLOOR) / 2) * Box(
+        stop_w, 2.0, BOARD_POST_H + PCB_T + 4.0)
+
     # screw terminal nest at the service end; it doubles as the board's other end stop
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
     for sx in (-1, 1):
@@ -231,8 +244,11 @@ def base():
     p -= Pos(board_cx, -OUT_L / 2, usb_z) * oval_hole(USB_W, USB_H, 3 * END_WALL)
     # recess outside, so the plug's moulding can come close enough to seat. Its ceiling is
     # only 3 mm deep, so it bridges fine without a chamfer.
-    p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * oval_hole(
-        USB_W + 3.0, USB_H + 2.0, END_WALL)
+    p -= Pos(board_cx, -OUT_L / 2 + USB_RECESS_D / 2, usb_z) * oval_hole(
+        USB_W + 3.0, USB_H + 2.0, USB_RECESS_D)
+    # nest on the inner face for the part of the socket that overhangs the board
+    p -= Pos(board_cx, -INNER_L / 2 - USB_NEST_D / 2, usb_z) * oval_hole(
+        USB_SOCKET_W + 1.2, USB_SOCKET_H + 1.2, USB_NEST_D)
 
     # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
     # open space between that wall and the end of the board.
@@ -435,6 +451,21 @@ def check():
         ("lid rails clear of the lid lip",
          (BOARD_BAY_W / 2 - WALL - LIP_GAP)
          - (BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
+        ("board cannot slide when a plug is pushed in",
+         1.0 - ((board_cy + BOARD_L / 2 + GAP / 2) - (board_cy + BOARD_L / 2)), 0.0),
+        ("end stop grips the PCB edge, not just below it",
+         (FLOOR + BOARD_POST_H + PCB_T + 4.0) - (FLOOR + BOARD_POST_H + PCB_T), 2.0),
+        ("end stop inside the PCB's rounded corners",
+         PCB_CORNER_R + 0.5 - PCB_CORNER_R, 0.0),
+        ("end stop clear of the antenna run",
+         (ant_cx - ANT_BODY_D / 2) - (board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5
+                                      + ((ant_cx - ANT_BODY_D / 2 - 1.0)
+                                         - (board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5))), 0.4),
+        ("wall left between the USB nest and its recess",
+         END_WALL - USB_NEST_D - USB_RECESS_D, 1.5),
+        ("plug tip reaches the socket",
+         6.5 - (USB_RECESS_D + (END_WALL - USB_NEST_D - USB_RECESS_D) + USB_NEST_D
+                - USB_PROUD), 1.0),
         ("board sits against the USB wall",
          1.0 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2)), 0.0),
         ("terminal fits between board and wall",

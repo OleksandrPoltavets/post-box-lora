@@ -19,6 +19,10 @@ re-run — do not edit the STLs.
   5.0 mm. The lid is thick so the 2.2 mm screw heads sink flush with 1.3 mm of plastic under
   them; the end walls carry the threads. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
+- Board is trapped: the USB end wall at one end, a **6.8 mm end stop** at the other (0.6 mm of
+  slack, so pushing a plug in cannot shove it inward), two side ribs, four posts under it and two
+  lid rails over it. The end stop sits inside the PCB's 3 mm rounded corners and to the cell side
+  of the antenna run.
 - Board sits on four **5.5 mm** posts — its battery socket is on the **underside**, 4 mm thick,
   with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm
   wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
@@ -37,7 +41,9 @@ re-run — do not edit the STLs.
 - **USB end (−Y):** a **12 × 6.2 mm stadium** opening for the USB-C plug — round ends, like the
   socket and like any commercial port cut-out. It is derived from the receptacle (9 × 3.2 mm on
   top of the 1.6 mm PCB) plus 1.5 mm all round, centred on the socket rather than guessed.
-  Outside, the wall is recessed to a 15 × 8.2 mm stadium so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
+  Outside, the wall is dished 2 mm to a 15 × 8.2 mm stadium so the plug's moulding can seat.
+  Inside, it is hollowed 1.2 mm for the part of the socket that overhangs the board's edge by
+  0.5 mm, leaving 1.8 mm of wall between the two. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
 - **LED window in the lid**, 4 × 6 mm, cut right through, over the two LEDs: 11.3 mm in from the
   USB end and 5 mm in from the nearest long edge. `LED_WIN_T = 0.6` leaves a skin of PETG
