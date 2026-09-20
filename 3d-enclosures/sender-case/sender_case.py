@@ -186,7 +186,8 @@ def lid():
     led_x = board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE)
     led_y = board_cy - BOARD_L / 2 + LED_FROM_USB
     if LED_WIN_T:                                   # thinned panel, opened from inside
-        p -= Pos(led_x, led_y, -(LID_T - LED_WIN_T) / 2) * Box(
+        # the lid plate spans z 0..LID_T, so the pocket opens at z = 0, its underside
+        p -= Pos(led_x, led_y, (LID_T - LED_WIN_T) / 2) * Box(
             LED_WIN_W, LED_WIN_L, LID_T - LED_WIN_T)
     else:
         p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
