@@ -15,11 +15,13 @@ re-run — do not edit the STLs.
 
 ## Sizes
 
-- Outer 50.3 × 82.7 mm, 25.3 mm closed. Vertical corners rounded 4 mm, rims softened 1.2 mm.
+- Outer 53.4 × 91.7 mm, 25.3 mm closed. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
-- Board sits on four 2 mm posts; an end stop at one end and the terminal nest at the other hold
-  it. Two lid rails press its bare long edges and clear the USB-C socket and the 2.4 GHz spring
-  antenna in the middle.
+- Board sits on four **5.5 mm** posts — its battery socket is on the **underside**, 4 mm thick,
+  with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm
+  wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
+  wall stops it one way, the terminal nest the other. Two lid rails press its bare long edges,
+  clear of the USB socket and the spring antenna in the middle.
 - **Antenna:** a 6.5 mm SMA bulkhead hole in the **cell-side long wall**, in the corner the cell
   is ribbed out of. The connector lies across the cell bay with a **22 mm clear run** (`ANT_RUN`)
   — the divider stops short there — and the wall is 2.4 mm, which is what a bulkhead nut expects.

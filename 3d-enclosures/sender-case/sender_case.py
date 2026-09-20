@@ -18,6 +18,9 @@ from build123d import *
 
 # --- parts we house -------------------------------------------------------
 BOARD_L, BOARD_W, BOARD_H = 58.1, 22.6, 8.2   # HTIT-WSL_V3 datasheet, no headers
+BTN_OUT = 1.4                                 # RST and USER buttons stand past both long edges
+BAT_CONN_H = 4.0                              # battery socket, on the BOTTOM face
+BAT_LEAD = 1.5                                # its wires run along the underside
 CELL_D, CELL_L = 18.5, 66.5                   # 18650 with tabs folded
 TERM_L, TERM_W, TERM_H = 10.0, 7.6, 10.0      # KF301 2-pin, 5 mm pitch, measured 2026-09-20
 TERM_PIN_PITCH = 5.0                          # its two PCB pins; snip them, these are the reliefs
@@ -40,7 +43,7 @@ ANT_RUN = 22.0                                # straight room the connector need
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 2.4
 END_WALL = 6.5                                # thick: it carries the lid screws
-BOARD_BAY_W = BOARD_W + GAP
+BOARD_BAY_W = BOARD_W + 2 * BTN_OUT + GAP     # the buttons need the width, not the PCB
 DIVIDER = 2.0
 # the cell bay is also the antenna connector's run, so it takes whichever is wider
 BAY_W = max(CELL_D + GAP, ANT_RUN - DIVIDER)
@@ -53,7 +56,7 @@ BASE_H = FLOOR + INNER_H
 
 # --- lid fit --------------------------------------------------------------
 LIP_H, LIP_GAP = 3.0, 0.25
-BOARD_POST_H = 2.0
+BOARD_POST_H = BAT_CONN_H + BAT_LEAD          # stands the board over its battery plug
 PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 
 # --- holes and rounding ---------------------------------------------------
@@ -108,13 +111,18 @@ def base():
     p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ANT_ROOM / 2, FLOOR + 6) * Box(
         DIVIDER, INNER_L - ANT_ROOM, 12)
 
-    # board: four posts to lift it off the floor
+    # board: four posts to lift it clear of the battery plug underneath, plus two ribs
+    # that locate the PCB sideways (the bay itself is wider, for the buttons)
     for sx in (-1, 1):
         for sy in (-1, 1):
             p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 4), board_cy + sy * (BOARD_L / 2 - 4),
                      FLOOR + BOARD_POST_H / 2) * Box(5, 5, BOARD_POST_H)
     # no end stops needed: the USB end wall stops the board one way,
     # the terminal nest the other
+
+    for sx in (-1, 1):
+        p += Pos(board_cx + sx * (BOARD_W / 2 + 0.3 + 1.0), board_cy, FLOOR + 5.0) * Box(
+            2.0, 14.0, 10.0)
 
     # screw terminal nest at the service end; it doubles as the board's other end stop
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
@@ -179,7 +187,7 @@ def lid():
     # rails press the board's bare long edges; they clear the USB socket in the middle
     if PRESS_PAD_H > 0.4:
         for sx in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 1.5), board_cy + 6.0,
+            p += Pos(board_cx + sx * (BOARD_W / 2 - 1.0), board_cy + 6.0,
                      -PRESS_PAD_H / 2) * Box(3, BOARD_L - 26, PRESS_PAD_H)
     # window over the board LED. It runs across the board, so it shows the LED
     # whichever long edge it sits near.
@@ -256,7 +264,7 @@ def check():
         ("LED window lands over the board",
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
         ("LED window clear of the lid rail in x",
-         (BOARD_BAY_W / 2 - 3.0) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2), 0.4),
+         (BOARD_W / 2 - 2.5) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2), 0.4),
         ("LED window clear of the lid lip in x",
          (BOARD_BAY_W / 2 + DIVIDER / 2) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2)
          - WALL, 0.4),
@@ -267,7 +275,10 @@ def check():
          (board_cy + 6.0 - (BOARD_L - 26) / 2)
          - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2), 0.4),
         ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
-        ("board fits its bay in x", BOARD_BAY_W - BOARD_W, 0.4),
+        ("bay wide enough for the buttons", BOARD_BAY_W - BOARD_W - 2 * BTN_OUT, 0.4),
+        ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
+        ("lid rails sit on the PCB, not past it",
+         BOARD_W / 2 - (BOARD_W / 2 - 1.0 + 1.5), -0.6),
         ("board sits against the USB wall",
          1.0 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2)), 0.0),
         ("terminal fits between board and wall",
