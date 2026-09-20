@@ -18,10 +18,12 @@ from build123d import *
 BOARD_L, BOARD_W, BOARD_H = 58.1, 22.6, 8.2   # HTIT-WSL_V3 datasheet, no headers
 CELL_D, CELL_L = 18.5, 66.5                   # 18650 with tabs folded
 TERM_L, TERM_W, TERM_H = 10.2, 8.4, 10.0      # screw terminal, KF301-class, 5 mm pitch
-SW_L, SW_W, SW_H = 8.0, 3.8, 4.0              # slide switch body, SS-12D00-class
-SW_LUG_L = 12.8                               # switch length over the two mounting lugs
-SW_ACT_L, SW_ACT_H = 5.0, 4.0                 # slot the lever moves in
-SW_POCKET_D, SW_LUG_D = 4.4, 1.2              # switch body pocket depth, lug recess depth
+SW_L, SW_H, SW_D = 15.0, 5.7, 5.5             # slide switch body, measured 2026-09-20
+SW_LUG_L = 19.5                               # length over the two mounting lugs
+SW_ACT_L, SW_ACT_H, SW_ACT_OUT = 3.0, 3.0, 4.0  # lever: section, and how far it stands proud
+SW_SLOT_L = 6.7 + 0.6                         # lever sweeps 6.7 mm ON to OFF, plus clearance
+SW_PANEL = 2.0                                # wall left at the lever, so it can be reached
+SW_DIMPLE_W, SW_DIMPLE_H = 11.0, 9.0          # finger recess outside, around the lever
 CAP_D, CAP_H = 0.0, 13.0                      # bounce capacitor socket, off by default.
                                               # Set CAP_D to the can diameter (e.g. 10.5) to add a
                                               # socket at the cell-bay end; the box grows ~12 mm.
@@ -114,14 +116,17 @@ def base():
     p -= Pos(board_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
         REED_HOLE_D / 2, 3 * END_WALL)
 
-    # slide switch: it pushes in from inside, so the pocket opens at the cavity face.
-    # Body pocket, then a shallow recess for the lugs, then the lever slot right through.
-    sw_z = FLOOR + INNER_H - LIP_H - SW_H / 2 - 1.0   # under the lid lip, over the board
-    p -= Pos(board_cx, INNER_L / 2 + SW_POCKET_D / 2, sw_z) * Box(
-        SW_L + 0.6, SW_POCKET_D, SW_H + 0.6)
-    p -= Pos(board_cx, INNER_L / 2 - SW_LUG_D / 2, sw_z) * Box(
-        SW_LUG_L + 1.0, SW_LUG_D, SW_H + 0.6)
-    p -= Pos(board_cx, OUT_L / 2, sw_z) * Box(SW_ACT_L, 3 * END_WALL, SW_ACT_H + 0.6)
+    # slide switch: too big for a wall pocket, so it sits inside against the wall,
+    # between two ribs. The wall is thinned from outside to a SW_PANEL panel, and the
+    # lever passes through a slot in it into a finger recess.
+    sw_z = FLOOR + INNER_H - LIP_H - SW_H / 2 - 1.0   # under the lid lip, clear of the board
+    p -= Pos(board_cx, OUT_L / 2, sw_z) * Box(
+        SW_SLOT_L, 3 * END_WALL, SW_ACT_H + 0.6)                     # lever slot
+    p -= Pos(board_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z) * Box(
+        SW_DIMPLE_W, END_WALL - SW_PANEL, SW_DIMPLE_H)               # finger recess
+    for sx in (-1, 1):                                               # ribs that hold the body
+        p += Pos(board_cx + sx * (SW_L / 2 + 0.3 + 1.0), INNER_L / 2 - SW_D / 2,
+                 sw_z - 0.5) * Box(2.0, SW_D, SW_H + 1.0)
 
     # USB-C opening in the far end wall, at the socket's height on the board
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
@@ -180,11 +185,10 @@ def check():
         "USB recess": box(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z,
                           USB_W + 3.0, END_WALL, USB_H + 2.0),
         "reed hole": box(board_cx, OUT_L / 2, FLOOR + 4.5, REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
-        "switch pocket": box(board_cx, INNER_L / 2 + SW_POCKET_D / 2, sw_z,
-                             SW_L + 0.6, SW_POCKET_D, SW_H + 0.6),
-        "switch lug recess": box(board_cx, INNER_L / 2 - SW_LUG_D / 2, sw_z,
-                                 SW_LUG_L + 1.0, SW_LUG_D, SW_H + 0.6),
-        "switch lever slot": box(board_cx, OUT_L / 2, sw_z, SW_ACT_L, 3 * END_WALL, SW_ACT_H + 0.6),
+        "switch lever slot": box(board_cx, OUT_L / 2, sw_z,
+                                 SW_SLOT_L, 3 * END_WALL, SW_ACT_H + 0.6),
+        "switch finger recess": box(board_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z,
+                                    SW_DIMPLE_W, END_WALL - SW_PANEL, SW_DIMPLE_H),
     }
 
     fails = []
@@ -198,12 +202,13 @@ def check():
                              f"by {gap:.2f} mm")
 
     checks = [
-        ("switch can be inserted from inside",
-         (INNER_L / 2) - (INNER_L / 2 - SW_LUG_D), 0.4),
-        ("switch pocket below the lid lip",
-         (FLOOR + INNER_H - LIP_H) - (sw_z + (SW_H + 0.6) / 2), 0.4),
-        ("switch pocket above the board", (sw_z - (SW_H + 0.6) / 2) - board_top, 0.4),
-        ("wall left in front of the switch", END_WALL - SW_POCKET_D, 1.0),
+        ("switch below the lid lip",
+         (FLOOR + INNER_H - LIP_H) - (sw_z + SW_H / 2 + 0.5), 0.4),
+        ("switch above the terminal", (sw_z - SW_H / 2) - (FLOOR + TERM_H), 0.4),
+        ("switch and its ribs fit the bay width",
+         BOARD_BAY_W - (SW_L + 0.6 + 4.0), 0.0),
+        ("lever reaches past the panel", SW_ACT_OUT - SW_PANEL, 1.0),
+        ("finger recess wider than the lever sweep", SW_DIMPLE_W - SW_SLOT_L, 1.0),
         ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
         ("board fits its bay in x", BOARD_BAY_W - BOARD_W, 0.4),
         ("board sits against the USB wall",
