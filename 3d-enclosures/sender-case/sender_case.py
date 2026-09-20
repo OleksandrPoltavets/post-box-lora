@@ -227,11 +227,12 @@ def base():
 
     # USB-C opening in the far end wall, at the socket's height on the board
     usb_z = FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H / 2      # on the socket's own centre
-    p -= Pos(board_cx, -OUT_L / 2, usb_z) * Box(USB_W, 3 * END_WALL, USB_H)
+    # stadium shape, like the socket itself and like every commercial USB cut-out
+    p -= Pos(board_cx, -OUT_L / 2, usb_z) * oval_hole(USB_W, USB_H, 3 * END_WALL)
     # recess outside, so the plug's moulding can come close enough to seat. Its ceiling is
     # only 3 mm deep, so it bridges fine without a chamfer.
-    p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
-        USB_W + 3.0, END_WALL, USB_H + 2.0)
+    p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * oval_hole(
+        USB_W + 3.0, USB_H + 2.0, END_WALL)
 
     # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
     # open space between that wall and the end of the board.
