@@ -71,7 +71,8 @@ BASE_H = FLOOR + INNER_H
 # --- lid fit --------------------------------------------------------------
 LIP_H, LIP_GAP = 3.0, 0.25
 BOARD_POST_H = BAT_CONN_H + BAT_LEAD          # stands the board over its battery plug
-PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
+# the rails press the PCB's own top face, not the top of its tallest component
+PRESS_PAD_H = INNER_H - BOARD_POST_H - PCB_T - 0.3
 
 # --- holes and rounding ---------------------------------------------------
 REED_WIRE_D = 1.4                             # the reed's two wires
@@ -449,7 +450,12 @@ def check():
              - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2),
              (board_cy + 6.0 - (BOARD_L - 26) / 2)
              - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2)), 0.4),
-        ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
+        ("lid rails reach the PCB top face",
+         INNER_H - PRESS_PAD_H - BOARD_POST_H - PCB_T, 0.2),
+        ("lid rails do not squash the board", 0.5 - (INNER_H - PRESS_PAD_H
+                                                     - BOARD_POST_H - PCB_T), 0.0),
+        ("lid rails clear the tall parts in the middle",
+         (BOARD_W / 2 - RAIL_IN - RAIL_W / 2) - (USB_SOCKET_W / 2), 0.4),
         ("bay wide enough for the buttons", BOARD_BAY_W - BOARD_W - 2 * BTN_OUT, 0.4),
         ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
         ("supports stay inside the flat edge strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
