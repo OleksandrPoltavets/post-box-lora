@@ -92,10 +92,13 @@ R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 
 # --- lettering ------------------------------------------------------------
 FONT = "Arial"
+NOZZLE = 0.4                                  # everything below is sized for this
 ENGRAVE = 0.6                                 # how deep every mark is cut
-LOGO_SIZE = 11.0                              # "LoRa" on the lid
-MARK_SIZE = 3.5                               # hole labels on the outside walls
-PART_SIZE = 3.0                               # part names inside the bays
+LOGO_SIZE = 11.0                              # "LoRa" on the lid, regular weight
+MARK_SIZE = 5.0                               # hole labels: bold, 0.72 mm strokes
+PART_SIZE = 4.0                               # part names inside the bays: bold, 0.58 mm
+BOLD_STEM = 0.145                             # Arial bold stem width, as a fraction of size
+THIN_STEM = 0.095                             # Arial regular, same
 
 # the board sits hard against the USB end wall, so a plug can reach the socket.
 # the cell sits at the other end, leaving the antenna connector its room at the USB end.
@@ -131,9 +134,11 @@ def rounded_slab(w, l, h, round_bottom=True, round_top=True):
     return fillet(rims, r) if rims else s
 
 
-def engrave(txt, size, depth=ENGRAVE, align=(Align.CENTER, Align.CENTER)):
+def engrave(txt, size, depth=ENGRAVE, bold=True, align=(Align.CENTER, Align.CENTER)):
     """A block of text, depth deep, lying in the XY plane ready to be positioned."""
-    return extrude(Text(txt, font_size=size, font=FONT, align=align), amount=depth)
+    style = FontStyle.BOLD if bold else FontStyle.REGULAR
+    return extrude(Text(txt, font_size=size, font=FONT, font_style=style, align=align),
+                   amount=depth)
 
 
 # which way a piece of lettering faces, so nothing comes out mirrored
@@ -235,16 +240,19 @@ def base():
         "HTIT-WSL V3", PART_SIZE, ENGRAVE * 2)
 
     # labels beside each opening, on the outside walls
+    # each label sits clear of its opening: below the two big recesses, above the reed slot
+    usb_bottom = usb_z - (USB_H + 2.0) / 2
     marks = [
-        ("USB", board_cx, -OUT_L / 2 + ENGRAVE, FLOOR + BOARD_POST_H + 1.6 + USB_H + 3.5,
-         FACE_NEG_Y),
-        ("ANT", ant_cx, OUT_L / 2 - ENGRAVE, ant_cz + ANT_WASHER_D / 2 + 2.5, FACE_POS_Y),
-        ("REED", term_cx, OUT_L / 2 - ENGRAVE, FLOOR + 4.5 + REED_SLOT_H / 2 + 3.0,
-         FACE_POS_Y),
+        ("USB", board_cx, -OUT_L / 2 + ENGRAVE, usb_bottom - 1.0 - MARK_SIZE / 2, FACE_NEG_Y),
+        ("ANT", ant_cx, OUT_L / 2 - ENGRAVE,
+         ant_cz - ANT_WASHER_D / 2 - 1.0 - MARK_SIZE / 2, FACE_POS_Y),
+        ("REED", term_cx - 3.0, OUT_L / 2 - ENGRAVE,
+         FLOOR + 4.5 + REED_SLOT_H / 2 + 1.0 + MARK_SIZE / 2, FACE_POS_Y),
     ]
     for txt, x, y, z, facing in marks:
         p -= Pos(x, y, z) * facing * engrave(txt, MARK_SIZE, ENGRAVE * 2)
-    p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy, sw_z + SW_SLOT_L / 2 + 3.5) * FACE_NEG_X * engrave(
+    p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy,
+             sw_z + SW_SLOT_L / 2 + 1.0 + MARK_SIZE / 2) * FACE_NEG_X * engrave(
         "PWR", MARK_SIZE, ENGRAVE * 2)
 
     # lid screws: insert holes down into the end walls
@@ -274,7 +282,8 @@ def lid():
             LED_WIN_W, LED_WIN_L, LID_T - LED_WIN_T)
     else:
         p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
-    p -= Pos(0, 8.0, LID_T - ENGRAVE) * FACE_UP * engrave("LoRa", LOGO_SIZE, ENGRAVE * 2)
+    p -= Pos(0, 8.0, LID_T - ENGRAVE) * FACE_UP * engrave(
+        "LoRa", LOGO_SIZE, ENGRAVE * 2, bold=False)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         # counterbore from the top: the head drops in level with the lid
@@ -294,6 +303,7 @@ def outer_clearance(x, y):
 def check():
     """Numeric audit: clearances, and no cut allowed to swallow a screw hole."""
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
+    usb_bottom_check = usb_z - (USB_H + 2.0) / 2
     sw_z = sw_z0 + SW_L / 2
     board_top = FLOOR + BOARD_POST_H + BOARD_H
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
@@ -345,6 +355,16 @@ def check():
         ("reed slot not needlessly big",
          2.5 - (REED_SLOT_W - 2 * REED_WIRE_D), 0.0),
         ("reed slot tall enough", REED_SLOT_H - REED_WIRE_D, 0.6),
+        # nothing thinner than the nozzle can be printed or engraved
+        ("hole labels thick enough to print", MARK_SIZE * BOLD_STEM - NOZZLE, 0.05),
+        ("part names thick enough to print", PART_SIZE * BOLD_STEM - NOZZLE, 0.05),
+        ("logo thick enough to print", LOGO_SIZE * THIN_STEM - NOZZLE, 0.05),
+        ("thinnest printed wall is two lines wide", min(WALL, DIVIDER, 2.0) - 2 * NOZZLE, 0.4),
+        ("REED label clear of the washer seat",
+         (ant_cx - ANT_WASHER_D / 2) - ((term_cx - 3.0) + 3.6 * MARK_SIZE / 2), 0.4),
+        ("labels stay on the wall",
+         min(usb_bottom_check - MARK_SIZE / 2 - 1.0,
+             BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + MARK_SIZE)), 1.0),
         ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
         ("lid left under the sunk screw head", LID_T - SCREW_HEAD_T, 1.0),
         ("pilot hole does not break through the base",

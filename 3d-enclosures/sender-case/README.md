@@ -75,7 +75,10 @@ double, or the clamp will not hold them.
 
 ## Lettering
 
-All of it is engraved 0.6 mm, so it prints without supports and needs no second colour.
+All of it is engraved 0.6 mm, so it prints without supports and needs no second colour. The
+labels are **bold**, because at a 0.4 mm nozzle an Arial regular stroke needs a 5 mm letter to
+reach one nozzle width — the first version at 3.5 mm regular (0.33 mm strokes) would not have
+shown up at all. `check()` now holds every stroke above the nozzle.
 
 | Where | Text |
 |---|---|
@@ -122,5 +125,10 @@ uv run --with build123d python sender_case.py
 
 ## Print
 
-Same profile as the first attempt: A1 mini, 0.4 mm nozzle, PETG, 0.2 mm layers, 4 walls, 15%
-infill. Base open side up, lid flat face down. No supports needed.
+A1 mini, **0.4 mm nozzle**, PETG, 0.2 mm layers, 4 walls, 15% infill. Base open side up, lid
+flat face down (logo against the plate). **No supports.** A 0.2 mm nozzle buys nothing here and
+would triple the time: the thinnest feature is a 0.58 mm letter stroke and the thinnest wall is
+2 mm — 1.4 and 5 nozzle widths.
+
+The only bridge is the ceiling of the USB recess: 16 mm across a 3 mm deep ledge, which PETG
+spans fine at this wall count.
