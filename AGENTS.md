@@ -19,6 +19,10 @@ A LoRa point-to-point "post arrived" sensor for the wooden letterbox behind the 
 | Receiver (at home) | Heltec Wi-Fi LoRa 32 V3, 868 MHz, 0.96" OLED | Board rev **V3.2**. SMA antenna + IPEX→SMA pigtail. USB powered. Joins Wi-Fi, reports to HA. |
 | Flap sensor | MC-38 reed + magnet (NO: closes when the magnet is near, 18 ± 6 mm) | Two bought, one spare. |
 | Battery | 1× Panasonic NCR18650B 3350 mAh with solder tabs (66.5 mm tab to tab), taped into the printed case's cell bay, through a slide switch | No holder: the leaf-spring holder TinyTronics 002633 is 77.5 mm long and the cradle is 75 mm (2026-09-19). Verify polarity of the Heltec pigtail against the silkscreen at first connection. |
+| Enclosure | Printed, our own design: `3d-enclosures/sender-case/` | 53.1 × 88.3 × 26.4 mm, PETG, ~55 g, 2 h 30 on the A1 mini at 0.4 mm. Holds the cell, the board, a KF301 screw terminal for the reed cable, a slide switch in the battery lead, and an SMA bulkhead. |
+| Case fasteners | 4× M2 × 12, self-tapping into 1.7 mm pilots | Heads sink flush in the 3.5 mm lid. No brass inserts. Plastic threads: fine for tens of open/close cycles, not hundreds. |
+| Reed connector | KF301 2-pin screw terminal, 5 mm pitch, 10 × 7.6 × 10 mm | **Snip its two PCB pins** — block plus pins does not clear the switch above. Tin or double the thin reed wires: its clamp takes 22–14 AWG. |
+| Power switch | Slide switch, body 15 × 5.7 × 5.5 mm, 19.5 mm over the lugs, lever sweeps 6.7 mm | In the battery + lead, upright on the cell-side wall. **Wire it so up = ON**, which is what the case says. Charging needs it ON: the Heltec hangs its charger and its ESP32 off the same node. |
 
 Parts came from TinyTronics order #696058 (delivered 2026-09-17, unboxed in AXP-191).
 
@@ -26,6 +30,7 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 
 ## Decided — do not re-derive
 - **Never power either board without its antenna fitted.** It destroys the SX1262 output stage. u.FL is rated ~30 mating cycles: fix the antenna to the enclosure, not the connector.
+- **The case is printed lid-down.** Both STLs export print-side-down, so a slicer that drops them on the bed is already right. In the first layer the lid's lettering reads **mirrored** — if it reads normally the lid is upside down and its plate is floating 13 mm on two fins.
 - **SX1262 on Heltec V3:** `tcxo_voltage: 1.8V`, `rf_switch: true` (DIO2), SPI pins CS 8, CLK 9, MOSI 10, MISO 11, RST 12, BUSY 13, DIO1 14. 868 MHz EU band.
 - **Reed geometry is rest-open:** magnet on the flap, reed on the fixed wall where the flap arrives when pushed. A closed contact at rest costs ~70 µA through the pull-up — half the sleep budget.
 - **Wake pin:** use GPIO 2–7 (RTC-capable, ADC1, free on both boards). Taken: 0 PRG, 1 battery ADC, 8–14 LoRa, 15/16 32 kHz crystal, 19/20 USB, 35 LED, 36 Vext, 37 ADC_Ctrl, and 17/18/21 OLED on the receiver.
@@ -57,7 +62,8 @@ Shared by sender and receiver — change both together.
 - **`receiver.yaml` is also deployed** as `/opt/esphome/config/post-box-receiver.yaml` on `axp-server` (ESPHome Device Builder), with `post_box_receiver_api_key` in that folder's `secrets.yaml`. Edit here first, then copy it there; the two copies can drift.
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
 - `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.
-- `3d-enclosures/` — sender case: Bambu Studio project (A1 mini, PETG) plus the source STLs. Model origin, license, and fit notes in its `README.md`.
+- `3d-enclosures/sender-case/` — **the sender case we print**: `sender_case.py` is the model, every fit a named constant; it runs a numeric audit and refuses to export if a clearance fails. `verify_stl.py` reads the exported STLs back and checks the shapes, because the numbers agreeing with each other is not the same as the model matching them. `layout.py` draws the labelled top view. Details and the measured part sizes in its `README.md`.
+- `3d-enclosures/` also keeps the first attempt (Thingiverse `7144010`, CC BY-SA, printed and rejected 2026-09-19: it is built around a panel USB-C socket, an SMA bulkhead and a 12 mm button we neither have nor need).
 - `docs/` — measurements and bench notes worth keeping in the repo; long-form learning goes to the wiki. `docs/hardware/vendor/` holds Heltec's PDFs locally and is gitignored (their copyright notice forbids redistribution).
 
 ## Validation
