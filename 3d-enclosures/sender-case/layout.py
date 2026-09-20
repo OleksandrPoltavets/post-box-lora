@@ -35,16 +35,15 @@ rect(C.cell_cx + C.BAY_W / 2 + C.DIVIDER / 2, C.ANT_ROOM / 2, C.DIVIDER,
 rect(C.board_cx, C.board_cy, C.BOARD_W, C.BOARD_L,
      "Heltec Stick Lite V3\n58.1 x 22.6 x 8.2", "#b3d9ff")
 term_cy = C.INNER_L / 2 - C.TERM_W / 2 - 0.6
-rect(C.board_cx, term_cy, C.TERM_L, C.TERM_W, "KF301\npins snipped", "#b3ffcc")
+rect(C.term_cx, term_cy, C.TERM_L, C.TERM_W, "KF301\npins snipped", "#b3ffcc")
 sw_y = C.INNER_L / 2 - C.SW_D / 2
-rect(C.board_cx, sw_y, C.SW_L, C.SW_D, "switch (above terminal)", "#ffb3b3", ls="--")
+rect(C.sw_cx, sw_y, C.SW_H, C.SW_D, "switch\nupright", "#ffb3b3")
 
 # openings
-ax.add_patch(Circle((C.board_cx, C.OUT_L / 2), C.REED_HOLE_D / 2, facecolor="white",
+ax.add_patch(Circle((C.term_cx, C.OUT_L / 2), C.REED_HOLE_D / 2, facecolor="white",
                     edgecolor="red", lw=1.5, zorder=3))
-ax.text(C.board_cx + 5, C.OUT_L / 2 + 2.5, "reed cable 5 mm", fontsize=8, color="red")
-ax.text(C.board_cx - 4, C.OUT_L / 2 + 6, "lever slot 7.3 mm + finger recess",
-        fontsize=8, color="red", ha="center")
+ax.text(C.term_cx - 6, C.OUT_L / 2 + 2.5, "reed 5 mm", fontsize=8, color="red", ha="right")
+ax.text(C.sw_cx + 2, C.OUT_L / 2 + 2.5, "lever slot (vertical)", fontsize=8, color="red")
 rect(C.board_cx, -C.OUT_L / 2, C.USB_W, 3.0, "", "#ffffff")
 ax.text(C.board_cx, -C.OUT_L / 2 - 3.5, "USB-C 13 x 7.5", fontsize=8, ha="center", color="red")
 led_x = C.board_cx + C.LED_SIDE * (C.BOARD_W / 2 - C.LED_FROM_EDGE)

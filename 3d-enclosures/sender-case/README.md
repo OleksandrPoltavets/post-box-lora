@@ -25,8 +25,9 @@ re-run — do not edit the STLs.
 - **Antenna:** a 6.5 mm SMA bulkhead hole in the **cell-side long wall**, in the corner the cell
   is ribbed out of. The connector lies across the cell bay with a **22 mm clear run** (`ANT_RUN`)
   — the divider stops short there — and the wall is 2.4 mm, which is what a bulkhead nut expects.
-- **Service end (+Y):** 5 mm reed cable hole, a nest for the screw terminal, and a pocket for the
-  slide switch with its lever slot through the wall.
+- **Service end (+Y), side by side:** the screw terminal with the 5 mm reed cable hole behind it,
+  and the slide switch **standing upright** next to it, its 15 mm length running up the wall.
+  Nothing is stacked on anything.
 - **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
   so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
@@ -49,9 +50,9 @@ re-run — do not edit the STLs.
 | Screw terminal, KF301 2-pin, 5 mm pitch | 10.0 × 7.6 × 10.0 mm, measured 2026-09-20 | `TERM_L`, `TERM_W`, `TERM_H` |
 
 The switch is too big for a wall pocket, so it sits **inside** the case against the end wall,
-between two printed ribs, with a drop of hot glue. The wall is thinned to 2 mm behind a finger
-recess, and the lever passes through a 7.3 mm slot in that panel — it then stands 2 mm proud,
-enough to flick. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up and
+upright between two printed ribs, with a drop of hot glue. The wall is thinned to 2 mm behind a
+finger recess, and the lever passes through a vertical 7.3 mm slot in that panel — it then
+stands 2 mm proud, enough to flick. Upright beats flat: flat left only 0.8 mm over the terminal. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up and
 are reachable with the lid off. **Snip its two PCB pins off first** — the block is a
 through-hole part, and 10 mm of block plus 3.5 mm of pin does not clear the switch above it. Two
 1.2 mm reliefs in the nest floor forgive a rough snip. Solder the two wires to the pin stubs and

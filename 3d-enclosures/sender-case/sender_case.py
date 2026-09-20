@@ -80,6 +80,10 @@ R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 # the cell sits at the other end, leaving the antenna connector its room at the USB end.
 board_cy = -(INNER_L / 2 - GAP / 2 - BOARD_L / 2)
 cell_cy = INNER_L / 2 - GAP / 2 - CELL_L / 2
+# service end, left to right: screw terminal, then the switch standing upright beside it
+term_cx = (INNER_W / 2 - BOARD_BAY_W) + 1.0 + TERM_L / 2
+sw_cx = (term_cx + TERM_L / 2 + INNER_W / 2) / 2
+sw_z0 = FLOOR + 1.0                           # switch body runs upward from here
 cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
@@ -127,12 +131,12 @@ def base():
     # screw terminal nest at the service end; it doubles as the board's other end stop
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
     for sx in (-1, 1):
-        p += Pos(board_cx + sx * (TERM_L / 2 + 0.3 + 1.0), term_cy,
+        p += Pos(term_cx + sx * (TERM_L / 2 + 0.3 + 1.0), term_cy,
                  FLOOR + 1.5) * Box(2.0, TERM_W + 1.2, 3.0)
-    p += Pos(board_cx, term_cy - TERM_W / 2 - 1.6, FLOOR + 1.5) * Box(TERM_L + 4, 2.0, 3.0)
+    p += Pos(term_cx, term_cy - TERM_W / 2 - 1.6, FLOOR + 1.5) * Box(TERM_L + 4, 2.0, 3.0)
     # reliefs under the block's two pins, so a rough snip still sits flat
     for sx in (-1, 1):
-        p -= Pos(board_cx + sx * TERM_PIN_PITCH / 2, term_cy, FLOOR - 0.6) * Box(2.6, 3.2, 1.2)
+        p -= Pos(term_cx + sx * TERM_PIN_PITCH / 2, term_cy, FLOOR - 0.6) * Box(2.6, 3.2, 1.2)
 
     # capacitor socket at the service end of the cell bay, plus a stop for the cell
     if CAP_D:
@@ -143,20 +147,19 @@ def base():
         p += Pos(cell_cx, INNER_L / 2 - CAP_ROOM - 1.0, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
     # reed cable enters beside the terminal, at its wire height
-    p -= Pos(board_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
+    p -= Pos(term_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
         REED_HOLE_D / 2, 3 * END_WALL)
 
-    # slide switch: too big for a wall pocket, so it sits inside against the wall,
-    # between two ribs. The wall is thinned from outside to a SW_PANEL panel, and the
-    # lever passes through a slot in it into a finger recess.
-    sw_z = FLOOR + INNER_H - LIP_H - SW_H / 2 - 1.0   # under the lid lip, clear of the board
-    p -= Pos(board_cx, OUT_L / 2, sw_z) * Box(
-        SW_SLOT_L, 3 * END_WALL, SW_ACT_H + 0.6)                     # lever slot
-    p -= Pos(board_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z) * Box(
-        SW_DIMPLE_W, END_WALL - SW_PANEL, SW_DIMPLE_H)               # finger recess
+    # slide switch: stands upright inside, against the same wall, beside the terminal.
+    # Its 15 mm length runs up the wall, so nothing is stacked on anything.
+    sw_z = sw_z0 + SW_L / 2                                          # lever height
+    p -= Pos(sw_cx, OUT_L / 2, sw_z) * Box(
+        SW_ACT_H + 0.6, 3 * END_WALL, SW_SLOT_L)                     # lever slot, vertical
+    p -= Pos(sw_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z) * Box(
+        SW_DIMPLE_H, END_WALL - SW_PANEL, SW_DIMPLE_W)               # finger recess
     for sx in (-1, 1):                                               # ribs that hold the body
-        p += Pos(board_cx + sx * (SW_L / 2 + 0.3 + 1.0), INNER_L / 2 - SW_D / 2,
-                 sw_z - 0.5) * Box(2.0, SW_D, SW_H + 1.0)
+        p += Pos(sw_cx + sx * (SW_H / 2 + 0.3 + 1.0), INNER_L / 2 - SW_D / 2,
+                 sw_z0 + (SW_L + 1.0) / 2) * Box(2.0, SW_D, SW_L + 1.0)
 
     # USB-C opening in the far end wall, at the socket's height on the board
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
@@ -208,7 +211,7 @@ def lid():
 def check():
     """Numeric audit: clearances, and no cut allowed to swallow a screw hole."""
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
-    sw_z = FLOOR + INNER_H - LIP_H - SW_H / 2 - 1.0
+    sw_z = sw_z0 + SW_L / 2
     board_top = FLOOR + BOARD_POST_H + BOARD_H
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
 
@@ -223,13 +226,14 @@ def check():
         "USB hole": box(board_cx, -OUT_L / 2, usb_z, USB_W, 3 * END_WALL, USB_H),
         "USB recess": box(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z,
                           USB_W + 3.0, END_WALL, USB_H + 2.0),
-        "reed hole": box(board_cx, OUT_L / 2, FLOOR + 4.5, REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
         "antenna hole": box(-OUT_W / 2, -INNER_L / 2 + ANT_ROOM / 2, FLOOR + INNER_H / 2,
                             4 * WALL, ANT_SMA_D, ANT_SMA_D),
-        "switch lever slot": box(board_cx, OUT_L / 2, sw_z,
-                                 SW_SLOT_L, 3 * END_WALL, SW_ACT_H + 0.6),
-        "switch finger recess": box(board_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z,
-                                    SW_DIMPLE_W, END_WALL - SW_PANEL, SW_DIMPLE_H),
+        "switch lever slot": box(sw_cx, OUT_L / 2, sw_z,
+                                 SW_ACT_H + 0.6, 3 * END_WALL, SW_SLOT_L),
+        "switch finger recess": box(sw_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z,
+                                    SW_DIMPLE_H, END_WALL - SW_PANEL, SW_DIMPLE_W),
+        "reed hole": box(term_cx, OUT_L / 2, FLOOR + 4.5,
+                         REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
     }
 
     fails = []
@@ -243,11 +247,14 @@ def check():
                              f"by {gap:.2f} mm")
 
     checks = [
-        ("switch below the lid lip",
-         (FLOOR + INNER_H - LIP_H) - (sw_z + SW_H / 2 + 0.5), 0.4),
-        ("switch above the terminal", (sw_z - SW_H / 2) - (FLOOR + TERM_H), 0.4),
-        ("switch and its ribs fit the bay width",
-         BOARD_BAY_W - (SW_L + 0.6 + 4.0), 0.0),
+        ("upright switch fits under the lid lip",
+         (FLOOR + INNER_H - LIP_H) - (sw_z0 + SW_L), 0.4),
+        ("switch beside the terminal, not over it",
+         (sw_cx - SW_H / 2 - 1.3 - 1.0) - (term_cx + TERM_L / 2 + 1.3), 0.4),
+        ("switch and ribs inside the bay",
+         INNER_W / 2 - (sw_cx + SW_H / 2 + 1.3 + 1.0), 0.4),
+        ("finger recess clear of the rounded corner",
+         (OUT_W / 2 - R_SIDE) - (sw_cx + SW_DIMPLE_H / 2), 0.4),
         ("lever reaches past the panel", SW_ACT_OUT - SW_PANEL, 1.0),
         ("finger recess wider than the lever sweep", SW_DIMPLE_W - SW_SLOT_L, 1.0),
         ("screw bites into the insert", 6.0 - LID_T - 1.0, 2.0),
@@ -259,7 +266,7 @@ def check():
         ("antenna hole below the lid lip",
          (FLOOR + INNER_H - LIP_H) - (FLOOR + INNER_H / 2 + ANT_SMA_D / 2), 0.4),
         ("antenna hole above the floor", INNER_H / 2 - ANT_SMA_D / 2, 0.4),
-        ("terminal top below the switch", (sw_z - SW_H / 2) - (FLOOR + TERM_H), 0.4),
+
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
         ("LED window lands over the board",
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
