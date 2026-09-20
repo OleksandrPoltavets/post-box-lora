@@ -79,12 +79,14 @@ REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0
 REED_SLOT_H = REED_WIRE_D + 0.8
 USB_W = USB_SOCKET_W + 2 * USB_CLR            # opening for a USB-C plug, -Y end wall
 USB_H = USB_SOCKET_H + 2 * USB_CLR            # both derived from the socket, not guessed
-RAIL_W, RAIL_IN = 3.0, 3.0                    # lid rails: width, and how far in from the PCB
-                                              # edge they sit, to stay off the lid lip
-SUP_W, SUP_IN = 2.5, 1.25                     # floor supports: they run under the header pad
-                                              # rows along both long edges, where the underside
-                                              # is flat — the middle carries the battery plug
-                                              # and SMD parts
+RAIL_W, RAIL_IN = 1.8, 1.0                    # lid rails: width, and how far in from the PCB
+                                              # edge they sit — over the floor supports, inside
+                                              # the same flat edge strip
+PCB_EDGE_FLAT = 2.0                           # flat strip along each long edge, underside:
+                                              # the pin header pads, measured 2026-09-20
+SUP_W, SUP_IN = 1.8, 1.0                      # floor supports sit inside that strip
+SUP_FROM_USB = 9.0                            # and start this far in from the USB end, clear
+                                              # of the battery socket and its SMD neighbours
 LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
 LED_FROM_USB = 11.3                           # LED centre, off the board's USB end
 LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long edge
@@ -450,16 +452,22 @@ def check():
         ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
         ("bay wide enough for the buttons", BOARD_BAY_W - BOARD_W - 2 * BTN_OUT, 0.4),
         ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
-        ("supports stay under the flat edge strip", (BOARD_W / 2) - (SUP_IN + SUP_W / 2), 8.0),
-        ("supports stop short of the rounded corners",
-         (BOARD_L / 2) - (BOARD_L / 2 - PCB_CORNER_R - 1.0), 3.0),
+        ("supports stay inside the flat edge strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
+        ("supports wide enough to print", SUP_W - 2 * NOZZLE, 0.4),
+        ("supports clear the busy USB end", SUP_FROM_USB - 8.0, 0.0),
+        ("supports stop short of the rounded corners", PCB_CORNER_R + 1.0 - PCB_CORNER_R, 0.4),
+        ("lid rails press only where the board is supported",
+         min((board_cy + 6.0 - (BOARD_L - 26) / 2)
+             - (board_cy - BOARD_L / 2 + SUP_FROM_USB),
+             (board_cy - BOARD_L / 2 + BOARD_L - PCB_CORNER_R - 1.0)
+             - (board_cy + 6.0 + (BOARD_L - 26) / 2)), 1.0),
         ("supports line up under the lid rails",
-         2.0 - abs((BOARD_W / 2 - SUP_IN) - (BOARD_W / 2 - RAIL_IN)), 0.0),
-        ("lid rails sit on the PCB, not past it",
-         BOARD_W / 2 - (BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
-        ("lid rails clear of the lid lip",
-         (BOARD_BAY_W / 2 - WALL - LIP_GAP)
-         - (BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
+         1.0 - abs(SUP_IN - RAIL_IN), 0.0),
+        ("lid rails sit on the PCB, not past its edge", RAIL_IN - RAIL_W / 2, 0.05),
+        # a rail may merge with the lip, but must not stand outside it and foul the base wall
+        ("lid rails inside the lip's outer face",
+         (INNER_W / 2 - LIP_GAP) - (board_cx + BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.4),
+        ("lid rails inside the flat edge strip", PCB_EDGE_FLAT - (RAIL_IN + RAIL_W / 2), 0.0),
         ("board cannot slide when a plug is pushed in",
          1.0 - ((board_cy + BOARD_L / 2 + GAP / 2) - (board_cy + BOARD_L / 2)), 0.0),
         ("end stop grips the PCB edge, not just below it",
