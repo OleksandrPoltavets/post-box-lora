@@ -12,6 +12,8 @@ Layout, looking into the open base:
   Screws hide in the two thick end walls — no ears outside.
 """
 
+import math
+
 from build123d import *
 
 # --- parts we house -------------------------------------------------------
@@ -56,7 +58,9 @@ LED_FROM_USB = 11.3                           # LED centre, off the board's USB 
 LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long edge
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
-ANTENNA_HOLE_D = 0.0                          # set 6.5 for an external SMA bulkhead
+ANT_HOLE_D = 4.0                              # the IPEX whip's cable passes through; the u.FL
+                                              # clip is ~3 mm, so it threads through too
+ANT_HOLE_Z = 17.3                             # high on the wall, above the cell's widest point
 # M1.6 x 6 screws into brass heat-set inserts, M1.6 x 4 long x 2.5 OD
 SCREW_CLEAR_D, SCREW_HEAD_D = 1.9, 3.4
 INSERT_D, INSERT_DEPTH = 2.25, 4.6            # hole is under the 2.5 OD: brass melts in
@@ -143,9 +147,10 @@ def base():
     p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
         USB_W + 3.0, END_WALL, USB_H + 2.0)
 
-    if ANTENNA_HOLE_D:
-        p -= Pos(board_cx, -OUT_L / 2, FLOOR + INNER_H - 7) * Rot(90, 0, 0) * Cylinder(
-            ANTENNA_HOLE_D / 2, 3 * END_WALL)
+    # antenna cable leaves through the cell-side long wall, near the USB end where the
+    # board's LoRa socket is
+    p -= Pos(-OUT_W / 2, board_cy - BOARD_L / 2 + 12.0, ANT_HOLE_Z) * Rot(0, 90, 0) * Cylinder(
+        ANT_HOLE_D / 2, 4 * WALL)
 
     # lid screws: insert holes down into the end walls
     for x, y in screw_xy:
@@ -194,6 +199,8 @@ def check():
         "USB recess": box(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z,
                           USB_W + 3.0, END_WALL, USB_H + 2.0),
         "reed hole": box(board_cx, OUT_L / 2, FLOOR + 4.5, REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
+        "antenna hole": box(-OUT_W / 2, board_cy - BOARD_L / 2 + 12.0, ANT_HOLE_Z,
+                            4 * WALL, ANT_HOLE_D, ANT_HOLE_D),
         "switch lever slot": box(board_cx, OUT_L / 2, sw_z,
                                  SW_SLOT_L, 3 * END_WALL, SW_ACT_H + 0.6),
         "switch finger recess": box(board_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z,
@@ -220,6 +227,11 @@ def check():
         ("finger recess wider than the lever sweep", SW_DIMPLE_W - SW_SLOT_L, 1.0),
         ("screw bites into the insert", 6.0 - LID_T - 1.0, 2.0),
         ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
+        ("cable gap between cell and wall at the antenna hole",
+         BAY_W / 2 - math.sqrt(max(0.0, (CELL_D / 2) ** 2
+                                   - (ANT_HOLE_Z - FLOOR - CELL_D / 2) ** 2)), 2.0),
+        ("antenna hole below the lid lip",
+         (FLOOR + INNER_H - LIP_H) - (ANT_HOLE_Z + ANT_HOLE_D / 2), 0.4),
         ("terminal top below the switch", (sw_z - SW_H / 2) - (FLOOR + TERM_H), 0.4),
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
         ("LED window lands over the board",

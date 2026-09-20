@@ -20,6 +20,7 @@ re-run — do not edit the STLs.
 - Board sits on four 2 mm posts; an end stop at one end and the terminal nest at the other hold
   it. Two lid rails press its bare long edges and clear the USB-C socket and the 2.4 GHz spring
   antenna in the middle.
+- **Cell-side wall (−X):** 4 mm antenna cable hole.
 - **Service end (+Y):** 5 mm reed cable hole, a nest for the screw terminal, and a pocket for the
   slide switch with its lever slot through the wall.
 - **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
@@ -72,9 +73,12 @@ uv run --with build123d python sender_case.py
   ~150 µA while the charger pushes ~500 mA.
 - **No reservoir capacitor.** Dropped 2026-09-20 with the leaf-spring holder gone. `CAP_D` in the
   script adds a socket for one at the cell-bay end if a door slam ever causes a false `flap`.
-- **Antenna inside.** The IPEX whip lies in the space above the board. The range test left
-  ~55 dB of margin and PETG is near-transparent at 868 MHz. For an external SMA bulkhead, set
-  `ANTENNA_HOLE_D = 6.5` and re-run.
+- **Antenna outside, on its own cable.** The sender ships with an IPEX whip — thin wire, u.FL
+  clip, no screw connector (the SMA one belongs to the receiver). A 4 mm hole in the cell-side
+  long wall, 17.3 mm up and 12 mm in from the USB end, passes the clip and the cable; seal it
+  with glue. There is 2.5 mm between the cell and the wall at that height for the cable to run.
+  A screw-in SMA bulkhead would not fit any wall — it needs 10–15 mm behind the hole, and only
+  the space above the board has that.
 - **No outside USB.** The cell charges through the board's own USB-C with the lid off.
 - **Not waterproof.** The letterbox is indoors.
 
