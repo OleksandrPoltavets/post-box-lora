@@ -113,6 +113,7 @@ NOZZLE = 0.4                                  # everything below is sized for th
 ENGRAVE = 0.6                                 # how deep every mark is cut
 LOGO_SIZE = 11.0                              # "LoRa" on the lid, regular weight
 MARK_SIZE = 5.0                               # hole labels: bold, 0.72 mm strokes
+STATE_SIZE = 4.0                              # ON / OFF beside the switch: bold, 0.58 mm
 PART_SIZE = 4.0                               # part names inside the bays: bold, 0.58 mm
 BOLD_STEM = 0.145                             # Arial bold stem width, as a fraction of size
 THIN_STEM = 0.095                             # Arial regular, same
@@ -290,9 +291,13 @@ def base():
     ]
     for txt, x, y, z, facing in marks:
         p -= Pos(x, y, z) * facing * engrave(txt, MARK_SIZE, ENGRAVE * 2)
+    # the lever slides up and down, so the wall says which end is which
     p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy,
-             sw_z + SW_SLOT_L / 2 + 1.0 + MARK_SIZE / 2) * FACE_NEG_X * engrave(
-        "PWR", MARK_SIZE, ENGRAVE * 2)
+             sw_z + SW_SLOT_L / 2 + 1.0 + STATE_SIZE / 2) * FACE_NEG_X * engrave(
+        "ON", STATE_SIZE, ENGRAVE * 2)
+    p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy,
+             sw_z - SW_SLOT_L / 2 - 1.0 - STATE_SIZE / 2) * FACE_NEG_X * engrave(
+        "OFF", STATE_SIZE, ENGRAVE * 2)
 
     # lid screws: insert holes down into the end walls
     for x, y in screw_xy:
@@ -399,6 +404,13 @@ def check():
         ("reed slot tall enough", REED_SLOT_H - REED_WIRE_D, 0.6),
         # nothing thinner than the nozzle can be printed or engraved
         ("hole labels thick enough to print", MARK_SIZE * BOLD_STEM - NOZZLE, 0.05),
+        ("ON / OFF thick enough to print", STATE_SIZE * BOLD_STEM - NOZZLE, 0.05),
+        ("ON sits under the rim",
+         BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + STATE_SIZE), 1.0),
+        ("OFF sits above the floor",
+         (sw_z - SW_SLOT_L / 2 - 1.0 - STATE_SIZE) - R_EDGE, 0.4),
+        ("ON / OFF fit the flat part of the wall",
+         (OUT_L / 2 - R_SIDE) - (abs(sw_cy) + text_width("OFF", STATE_SIZE) / 2), 0.4),
         ("part names thick enough to print", PART_SIZE * BOLD_STEM - NOZZLE, 0.05),
         ("logo thick enough to print", LOGO_SIZE * THIN_STEM - NOZZLE, 0.05),
         ("thinnest printed wall is two lines wide", min(WALL, DIVIDER, 2.0) - 2 * NOZZLE, 0.4),

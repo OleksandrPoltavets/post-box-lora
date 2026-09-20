@@ -76,7 +76,8 @@ re-run — do not edit the STLs.
 | Screw terminal, KF301 2-pin, 5 mm pitch | 10.0 × 7.6 × 10.0 mm, measured 2026-09-20 | `TERM_L`, `TERM_W`, `TERM_H` |
 
 The switch is too big for a wall pocket, so it sits **inside** the case against the end wall,
-upright between two printed ribs, with a drop of hot glue. The wall is thinned to 2 mm behind a
+upright between two printed ribs, with a drop of hot glue. **Wire it so that pushing the lever
+up is on** — that is what the wall says. The wall is thinned to 2 mm behind a
 finger recess, and the lever passes through a vertical 7.3 mm slot in that panel — it then
 stands 2 mm proud, enough to flick. Upright beats flat: flat left only 0.8 mm over the terminal. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up and
 are reachable with the lid off. **Snip its two PCB pins off first** — the block is a
@@ -99,7 +100,7 @@ shown up at all. `check()` now holds every stroke above the nozzle.
 | Lid, outer face | `LoRa`, and `LED` beside the window |
 | USB end wall, outside | `USB-C` |
 | Service end wall, outside | `ANT`, `REED` |
-| Cell-side wall, outside | `PWR` |
+| Cell-side wall, outside | `ON` above the lever slot, `OFF` below it |
 | Cell bay floor | `NCR18650B  18650` |
 | Board bay floor | `HTIT-WSL V3` |
 
