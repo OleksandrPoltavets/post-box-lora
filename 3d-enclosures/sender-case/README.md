@@ -29,8 +29,9 @@ re-run — do not edit the STLs.
   so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
 - **LED window in the lid**, 4 × 6 mm, over the two LEDs: 11.3 mm in from the USB end and 5 mm in
-  from the nearest long edge. `LED_SIDE` picks which long edge — if the print lands the window
-  over plain PCB, set it to `-1` and re-run.
+  from the nearest long edge. It is **not a hole**: 0.6 mm of PETG is left, which the LEDs glow
+  through, so nothing gets in. `LED_WIN_T = 0` makes it an open hole instead. `LED_SIDE` picks
+  which long edge — if the print lands it over plain PCB, set `-1` and re-print the lid only.
 - **The mating rims are square.** Only the vertical corners and the two outer faces are rounded,
   so base and lid close flat on each other.
 - **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four

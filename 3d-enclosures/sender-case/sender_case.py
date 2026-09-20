@@ -62,6 +62,9 @@ USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end
 LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
 LED_FROM_USB = 11.3                           # LED centre, off the board's USB end
 LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long edge
+LED_WIN_T = 0.6                               # leave this much lid over the LEDs: thin PETG
+                                              # glows through and the box stays closed.
+                                              # Set 0 for an open hole.
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
 # M1.6 x 6 screws into brass heat-set inserts, M1.6 x 4 long x 2.5 OD
@@ -180,9 +183,13 @@ def lid():
                      -PRESS_PAD_H / 2) * Box(3, BOARD_L - 26, PRESS_PAD_H)
     # window over the board LED. It runs across the board, so it shows the LED
     # whichever long edge it sits near.
-    p -= Pos(board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE),
-             board_cy - BOARD_L / 2 + LED_FROM_USB, LID_T / 2) * Box(
-        LED_WIN_W, LED_WIN_L, LID_T + 2)
+    led_x = board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE)
+    led_y = board_cy - BOARD_L / 2 + LED_FROM_USB
+    if LED_WIN_T:                                   # thinned panel, opened from inside
+        p -= Pos(led_x, led_y, -(LID_T - LED_WIN_T) / 2) * Box(
+            LED_WIN_W, LED_WIN_L, LID_T - LED_WIN_T)
+    else:
+        p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         p -= Pos(x, y, LID_T) * Cone(SCREW_HEAD_D / 2, SCREW_CLEAR_D / 2, 1.0)
@@ -249,6 +256,12 @@ def check():
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
         ("LED window clear of the lid rail in x",
          (BOARD_BAY_W / 2 - 3.0) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2), 0.4),
+        ("LED window clear of the lid lip in x",
+         (BOARD_BAY_W / 2 + DIVIDER / 2) - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2)
+         - WALL, 0.4),
+        ("LED window clear of the lid lip in y",
+         (board_cy - BOARD_L / 2 + LED_FROM_USB - LED_WIN_L / 2)
+         - (-INNER_L / 2 + WALL), 0.4),
         ("LED window clear of the lid rail in y",
          (board_cy + 6.0 - (BOARD_L - 26) / 2)
          - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2), 0.4),
