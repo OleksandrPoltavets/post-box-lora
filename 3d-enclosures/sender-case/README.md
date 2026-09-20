@@ -43,6 +43,16 @@ The switch pushes in from inside; its lugs sit in a shallow recess, so a drop of
 it. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up
 and are reachable with the lid off.
 
+## Checks
+
+`sender_case.py` runs a numeric audit before it exports. It asserts the clearances below and
+refuses to write an STL if one fails — including whether any screw hole runs into a cut, which
+is how the USB recess was caught swallowing a screw.
+
+```
+uv run --with build123d python sender_case.py
+```
+
 ## Decisions
 
 - **Slide switch in the battery + lead.** It is for storage and service, not for charging: the

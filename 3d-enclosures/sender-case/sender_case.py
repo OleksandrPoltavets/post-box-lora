@@ -21,6 +21,7 @@ TERM_L, TERM_W, TERM_H = 10.2, 8.4, 10.0      # screw terminal, KF301-class, 5 m
 SW_L, SW_W, SW_H = 8.0, 3.8, 4.0              # slide switch body, SS-12D00-class
 SW_LUG_L = 12.8                               # switch length over the two mounting lugs
 SW_ACT_L, SW_ACT_H = 5.0, 4.0                 # slot the lever moves in
+SW_POCKET_D, SW_LUG_D = 4.4, 1.2              # switch body pocket depth, lug recess depth
 CAP_D, CAP_H = 0.0, 13.0                      # bounce capacitor socket, off by default.
                                               # Set CAP_D to the can diameter (e.g. 10.5) to add a
                                               # socket at the cell-bay end; the box grows ~12 mm.
@@ -51,7 +52,8 @@ LED_SLOT_W, LED_SLOT_L = 4.0, 16.0            # window in the lid over the board
 LED_FROM_USB = 11.3                           # LED centre, measured off the board's USB end
 ANTENNA_HOLE_D = 0.0                          # set 6.5 for an external SMA bulkhead
 SCREW_CLEAR_D, SCREW_PILOT_D = 3.2, 2.6       # M3 self-tapping
-SCREW_DX, SCREW_DEPTH = 19.0, 12.0            # screws sit in the end walls, clear of the switch
+SCREW_DX, SCREW_DEPTH = 19.0, 8.0             # screws sit in the end walls, clear of the
+                                              # switch pocket and above the USB recess
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 
 # the board sits hard against the USB end wall, so a plug can reach the socket
@@ -112,12 +114,13 @@ def base():
     p -= Pos(board_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
         REED_HOLE_D / 2, 3 * END_WALL)
 
-    # slide switch: pocket cut into the thick end wall, lever slot through it
+    # slide switch: it pushes in from inside, so the pocket opens at the cavity face.
+    # Body pocket, then a shallow recess for the lugs, then the lever slot right through.
     sw_z = FLOOR + INNER_H - LIP_H - SW_H / 2 - 1.0   # under the lid lip, over the board
-    p -= Pos(board_cx, INNER_L / 2 + END_WALL / 2, sw_z) * Box(
-        SW_L + 0.6, END_WALL - 1.6, SW_H + 0.6)
-    # shallow recess so the two mounting lugs sit flat against the wall
-    p -= Pos(board_cx, INNER_L / 2 + 0.6, sw_z) * Box(SW_LUG_L + 1.0, 1.2, SW_H + 0.6)
+    p -= Pos(board_cx, INNER_L / 2 + SW_POCKET_D / 2, sw_z) * Box(
+        SW_L + 0.6, SW_POCKET_D, SW_H + 0.6)
+    p -= Pos(board_cx, INNER_L / 2 - SW_LUG_D / 2, sw_z) * Box(
+        SW_LUG_L + 1.0, SW_LUG_D, SW_H + 0.6)
     p -= Pos(board_cx, OUT_L / 2, sw_z) * Box(SW_ACT_L, 3 * END_WALL, SW_ACT_H + 0.6)
 
     # USB-C opening in the far end wall, at the socket's height on the board
@@ -125,7 +128,7 @@ def base():
     p -= Pos(board_cx, -OUT_L / 2, usb_z) * Box(USB_W, 3 * END_WALL, USB_H)
     # recess outside, so the plug's moulding can come close enough to seat
     p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
-        USB_W + 5.0, END_WALL, USB_H + 4.0)
+        USB_W + 3.0, END_WALL, USB_H + 2.0)
 
     if ANTENNA_HOLE_D:
         p -= Pos(board_cx, -OUT_L / 2, FLOOR + INNER_H - 7) * Rot(90, 0, 0) * Cylinder(
@@ -158,7 +161,75 @@ def lid():
     return p
 
 
+def check():
+    """Numeric audit: clearances, and no cut allowed to swallow a screw hole."""
+    usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
+    sw_z = FLOOR + INNER_H - LIP_H - SW_H / 2 - 1.0
+    board_top = FLOOR + BOARD_POST_H + BOARD_H
+    term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
+
+    def box(cx, cy, cz, w, l, h):
+        return ((cx - w / 2, cx + w / 2), (cy - l / 2, cy + l / 2), (cz - h / 2, cz + h / 2))
+
+    def overlap(a, b):
+        return min(min(a[i][1], b[i][1]) - max(a[i][0], b[i][0]) for i in range(3))
+
+    cuts = {
+        "cavity": box(0, 0, FLOOR + INNER_H / 2, INNER_W, INNER_L, INNER_H),
+        "USB hole": box(board_cx, -OUT_L / 2, usb_z, USB_W, 3 * END_WALL, USB_H),
+        "USB recess": box(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z,
+                          USB_W + 3.0, END_WALL, USB_H + 2.0),
+        "reed hole": box(board_cx, OUT_L / 2, FLOOR + 4.5, REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
+        "switch pocket": box(board_cx, INNER_L / 2 + SW_POCKET_D / 2, sw_z,
+                             SW_L + 0.6, SW_POCKET_D, SW_H + 0.6),
+        "switch lug recess": box(board_cx, INNER_L / 2 - SW_LUG_D / 2, sw_z,
+                                 SW_LUG_L + 1.0, SW_LUG_D, SW_H + 0.6),
+        "switch lever slot": box(board_cx, OUT_L / 2, sw_z, SW_ACT_L, 3 * END_WALL, SW_ACT_H + 0.6),
+    }
+
+    fails = []
+    for x, y in screw_xy:
+        screw = box(x, y, BASE_H - SCREW_DEPTH / 2, SCREW_PILOT_D + 2.0,
+                    SCREW_PILOT_D + 2.0, SCREW_DEPTH)
+        for name, cut in cuts.items():
+            gap = overlap(screw, cut)
+            if gap > 0:
+                fails.append(f"screw at ({x:+.0f}, {y:+.0f}) runs into the {name} "
+                             f"by {gap:.2f} mm")
+
+    checks = [
+        ("switch can be inserted from inside",
+         (INNER_L / 2) - (INNER_L / 2 - SW_LUG_D), 0.4),
+        ("switch pocket below the lid lip",
+         (FLOOR + INNER_H - LIP_H) - (sw_z + (SW_H + 0.6) / 2), 0.4),
+        ("switch pocket above the board", (sw_z - (SW_H + 0.6) / 2) - board_top, 0.4),
+        ("wall left in front of the switch", END_WALL - SW_POCKET_D, 1.0),
+        ("lid rails press the board", INNER_H - PRESS_PAD_H - BOARD_POST_H - BOARD_H, 0.2),
+        ("board fits its bay in x", BOARD_BAY_W - BOARD_W, 0.4),
+        ("board sits against the USB wall",
+         1.0 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2)), 0.0),
+        ("terminal fits between board and wall",
+         (INNER_L / 2) - (board_cy + BOARD_L / 2) - TERM_W, 0.4),
+        ("cell fits its bay", INNER_L - CELL_L - (CAP_ROOM if CAP_D else 0), 0.4),
+        ("cell clears the lid", INNER_H - CELL_D, 0.4),
+        ("wall beside the USB recess",
+         (OUT_W / 2 - R_SIDE) - (board_cx + (USB_W + 3.0) / 2), 0.4),
+        ("wall outside the USB recess", END_WALL - 3.0, 1.0),
+        ("floor under the USB recess", usb_z - (USB_H + 2.0) / 2 - FLOOR, 0.4),
+    ]
+    for label, value, lo in checks:
+        good = value >= lo
+        print(f"{'ok  ' if good else 'FAIL'} {label}: {value:+.2f} mm (want >= {lo})")
+        if not good:
+            fails.append(label)
+    for f in fails:
+        print("FAIL", f)
+    if fails:
+        raise SystemExit("clearance check failed")
+
+
 if __name__ == "__main__":
+    check()
     export_stl(base(), "sender-case-base.stl")
     export_stl(lid(), "sender-case-lid.stl")
     print(f"outer {OUT_W:.1f} x {OUT_L:.1f} mm, closed height {BASE_H + LID_T:.1f} mm, "
