@@ -129,6 +129,9 @@ sw_cy = -INNER_L / 2 + SW_ROOM / 2
 sw_z0 = FLOOR + 1.0                           # switch body runs upward from here
 cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
+# the two floor rails the board lies on: one definition, used by the model and the checks
+sup_l = BOARD_L - SUP_FROM_USB - (PCB_CORNER_R + 1.0)
+sup_cy = board_cy - BOARD_L / 2 + SUP_FROM_USB + sup_l / 2
 SCREW_DX = OUT_W / 2 - SCREW_EDGE             # as close to the side walls as the rounding allows
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
             for sx in (-1, 1) for sy in (-1, 1)]
@@ -192,14 +195,11 @@ def base():
     # divider between cell and board; wires pass over it
     p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, 0, FLOOR + 6) * Box(DIVIDER, INNER_L, 12)
 
-    # board: four posts to lift it clear of the battery plug underneath, plus two ribs
-    # that locate the PCB sideways (the bay itself is wider, for the buttons)
+    # board: two rails under the flat pad strip along each long edge. Nothing touches the
+    # middle of the underside, where the battery socket and its SMD neighbours sit.
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_BAY_W / 2 - 4), board_cy + sy * (BOARD_L / 2 - 4),
-                     FLOOR + BOARD_POST_H / 2) * Box(5, 5, BOARD_POST_H)
-    # no end stops needed: the USB end wall stops the board one way,
-    # the terminal nest the other
+        p += Pos(board_cx + sx * (BOARD_W / 2 - SUP_IN), sup_cy,
+                 FLOOR + BOARD_POST_H / 2) * Box(SUP_W, sup_l, BOARD_POST_H)
 
     for sx in (-1, 1):
         p += Pos(board_cx + sx * (BOARD_W / 2 + 0.3 + 1.0), board_cy, FLOOR + 5.0) * Box(
@@ -461,8 +461,10 @@ def check():
         ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
         ("supports stay inside the flat edge strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
         ("supports wide enough to print", SUP_W - 2 * NOZZLE, 0.4),
-        ("supports clear the busy USB end", SUP_FROM_USB - 8.0, 0.0),
-        ("supports stop short of the rounded corners", PCB_CORNER_R + 1.0 - PCB_CORNER_R, 0.4),
+        ("supports clear the busy USB end",
+         (sup_cy - sup_l / 2) - (board_cy - BOARD_L / 2) - 8.0, 0.0),
+        ("supports stop short of the rounded corners",
+         (board_cy + BOARD_L / 2) - (sup_cy + sup_l / 2) - PCB_CORNER_R, 0.4),
         ("lid rails press only where the board is supported",
          min((board_cy + 6.0 - (BOARD_L - 26) / 2)
              - (board_cy - BOARD_L / 2 + SUP_FROM_USB),

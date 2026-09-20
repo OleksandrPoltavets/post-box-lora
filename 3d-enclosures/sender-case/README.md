@@ -111,13 +111,20 @@ too fine to engrave at this size, so the lid carries the plain word instead.
 
 ## Checks
 
-`sender_case.py` runs a numeric audit before it exports. It asserts the clearances below and
-refuses to write an STL if one fails — including whether any screw hole runs into a cut, which
-is how the USB recess was caught swallowing a screw.
+`sender_case.py` runs a numeric audit before it exports, and refuses to write an STL if a
+clearance fails — including a box-overlap test of every screw against every cut, which is how
+the USB recess was caught swallowing a screw.
 
 ```
 uv run --with build123d python sender_case.py
+uv run --with build123d --with trimesh python verify_stl.py
 ```
+
+The second one matters. The numeric audit only proves the constants agree with each other: it
+passed happily while the board still sat on four 5 × 5 posts, because an edit meant to replace
+them with edge rails never landed. `verify_stl.py` reads the exported shapes back — both parts
+closed, two rails and no posts under the board, the LED window open at every level, the USB
+opening the size the socket needs.
 
 ## Decisions
 
