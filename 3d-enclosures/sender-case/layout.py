@@ -52,6 +52,12 @@ ax.add_patch(Rectangle((led_x - C.LED_WIN_W / 2, led_y - C.LED_WIN_L / 2),
                        C.LED_WIN_W, C.LED_WIN_L, facecolor="none", edgecolor="green",
                        lw=1.5, zorder=4))
 ax.text(led_x + 4, led_y, "LED window\n(in lid)", fontsize=8, color="green", va="center")
+ant_y = C.board_cy - C.BOARD_L / 2 + 12.0
+ax.add_patch(Circle((-C.OUT_W / 2, ant_y), C.ANT_HOLE_D / 2, facecolor="white",
+                    edgecolor="red", lw=1.5, zorder=4))
+ax.text(-C.OUT_W / 2 - 2, ant_y - 5, "antenna cable 4 mm\n(17.3 mm up)", fontsize=8,
+        color="red", ha="center")
+
 for x, y in C.screw_xy:
     ax.add_patch(Circle((x, y), C.INSERT_D / 2, facecolor="#999999", edgecolor="black", zorder=4))
 ax.text(-C.SCREW_DX, -C.OUT_L / 2 + 1.0, "M1.6 insert", fontsize=7, ha="center", va="bottom")
