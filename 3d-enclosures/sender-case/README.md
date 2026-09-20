@@ -15,7 +15,8 @@ re-run — do not edit the STLs.
 
 ## Sizes
 
-- Outer 53.1 × 91.3 mm, 25.3 mm closed. Vertical corners rounded 4 mm, rims softened 1.2 mm.
+- Outer 53.1 × 89.3 mm, 25.3 mm closed. Side walls, floor and lid 2.4 mm; the two end walls
+  5.5 mm, because the lid inserts are buried in them. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
 - Board sits on four **5.5 mm** posts — its battery socket is on the **underside**, 4 mm thick,
   with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm
@@ -45,7 +46,7 @@ re-run — do not edit the STLs.
   so base and lid close flat on each other.
 - **Screws are inside the walls, not on ears**, and sit hard against the sides: `SCREW_EDGE`
   puts each insert 4.5 mm in from the outside face, which is as close as the 4 mm corner
-  rounding allows with 1.5 mm of plastic left around the brass. Both end walls are 6.5 mm thick
+  rounding allows with 1.5 mm of plastic left around the brass. Both end walls are 5.5 mm thick
   and take four **M1.6 × 6 screws into M1.6 brass heat-set inserts** (4 mm long, 2.5 mm OD). The base has
   2.25 mm holes, 4.6 mm deep — under the insert's outside diameter, because the brass is melted
   in with a soldering iron. The lid has 1.9 mm clearance holes, countersunk to 3.4 mm.

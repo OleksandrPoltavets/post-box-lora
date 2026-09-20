@@ -47,7 +47,8 @@ SW_ROOM = 9.0                                 # corner kept free at the USB end 
 
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 2.4
-END_WALL = 6.5                                # thick: it carries the lid screws
+END_WALL = 5.5                                # only as thick as the lid inserts need:
+                                              # 2.25 mm of brass plus 1.6 mm of plastic a side
 BOARD_BAY_W = BOARD_W + 2 * BTN_OUT + GAP     # the buttons need the width, not the PCB
 DIVIDER = 2.0
 BAY_W = CELL_D + GAP
