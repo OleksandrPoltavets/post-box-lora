@@ -73,6 +73,22 @@ run them to the board.
 Its clamp takes 22–14 AWG, far thicker than a reed lead. Tin the reed wire ends or fold them
 double, or the clamp will not hold them.
 
+## Lettering
+
+All of it is engraved 0.6 mm, so it prints without supports and needs no second colour.
+
+| Where | Text |
+|---|---|
+| Lid, outer face | `LoRa` |
+| USB end wall, outside | `USB` |
+| Service end wall, outside | `ANT`, `REED` |
+| Cell-side wall, outside | `PWR` |
+| Cell bay floor | `NCR18650B  18650` |
+| Board bay floor | `HTIT-WSL V3` |
+
+`FACE_UP`, `FACE_NEG_Y`, `FACE_POS_Y` and `FACE_NEG_X` in the script set which way each block
+faces; get one wrong and the text comes out mirrored, so check a render before printing.
+
 ## Checks
 
 `sender_case.py` runs a numeric audit before it exports. It asserts the clearances below and

@@ -90,6 +90,13 @@ SCREW_EDGE = 4.5                              # insert centre to the outside fac
 SCREW_DEPTH = INSERT_DEPTH
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 
+# --- lettering ------------------------------------------------------------
+FONT = "Arial"
+ENGRAVE = 0.6                                 # how deep every mark is cut
+LOGO_SIZE = 11.0                              # "LoRa" on the lid
+MARK_SIZE = 3.5                               # hole labels on the outside walls
+PART_SIZE = 3.0                               # part names inside the bays
+
 # the board sits hard against the USB end wall, so a plug can reach the socket.
 # the cell sits at the other end, leaving the antenna connector its room at the USB end.
 board_cy = -(INNER_L / 2 - GAP / 2 - BOARD_L / 2)
@@ -122,6 +129,18 @@ def rounded_slab(w, l, h, round_bottom=True, round_top=True):
     if round_top:
         rims += s.edges().group_by(Axis.Z)[-1]
     return fillet(rims, r) if rims else s
+
+
+def engrave(txt, size, depth=ENGRAVE, align=(Align.CENTER, Align.CENTER)):
+    """A block of text, depth deep, lying in the XY plane ready to be positioned."""
+    return extrude(Text(txt, font_size=size, font=FONT, align=align), amount=depth)
+
+
+# which way a piece of lettering faces, so nothing comes out mirrored
+FACE_UP = Rot(0, 0, 0)
+FACE_NEG_Y = Rot(90, 0, 0)
+FACE_POS_Y = Rot(0, 0, 180) * Rot(90, 0, 0)
+FACE_NEG_X = Rot(0, 0, -90) * Rot(90, 0, 0)
 
 
 def oval_hole(w, h, depth):
@@ -195,12 +214,9 @@ def base():
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
     p -= Pos(board_cx, -OUT_L / 2, usb_z) * Box(USB_W, 3 * END_WALL, USB_H)
     # recess outside, so the plug's moulding can come close enough to seat. Its ceiling is
-    # a 16 mm bridge, so it gets a 45 deg chamfer to print without sagging.
+    # only 3 mm deep, so it bridges fine without a chamfer.
     p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
         USB_W + 3.0, END_WALL, USB_H + 2.0)
-    p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z + (USB_H + 2.0) / 2) * Rot(
-        0, 90, 0) * Wedge(END_WALL, (USB_W + 3.0) / 2, (USB_W + 3.0) / 2,
-                          0, 0, END_WALL, (USB_W + 3.0) / 2)
 
     # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
     # open space between that wall and the end of the board.
@@ -211,6 +227,25 @@ def base():
             ANT_WASHER_D / 2, ANT_WASHER_T)
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
+
+    # part names in the bays, so the right thing goes in the right side
+    p -= Pos(cell_cx, 0, FLOOR - ENGRAVE) * Rot(0, 0, 90) * engrave(
+        "NCR18650B  18650", PART_SIZE, ENGRAVE * 2)
+    p -= Pos(board_cx, board_cy + BOARD_L / 2 + 6.0, FLOOR - ENGRAVE) * engrave(
+        "HTIT-WSL V3", PART_SIZE, ENGRAVE * 2)
+
+    # labels beside each opening, on the outside walls
+    marks = [
+        ("USB", board_cx, -OUT_L / 2 + ENGRAVE, FLOOR + BOARD_POST_H + 1.6 + USB_H + 3.5,
+         FACE_NEG_Y),
+        ("ANT", ant_cx, OUT_L / 2 - ENGRAVE, ant_cz + ANT_WASHER_D / 2 + 2.5, FACE_POS_Y),
+        ("REED", term_cx, OUT_L / 2 - ENGRAVE, FLOOR + 4.5 + REED_SLOT_H / 2 + 3.0,
+         FACE_POS_Y),
+    ]
+    for txt, x, y, z, facing in marks:
+        p -= Pos(x, y, z) * facing * engrave(txt, MARK_SIZE, ENGRAVE * 2)
+    p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy, sw_z + SW_SLOT_L / 2 + 3.5) * FACE_NEG_X * engrave(
+        "PWR", MARK_SIZE, ENGRAVE * 2)
 
     # lid screws: insert holes down into the end walls
     for x, y in screw_xy:
@@ -239,6 +274,7 @@ def lid():
             LED_WIN_W, LED_WIN_L, LID_T - LED_WIN_T)
     else:
         p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
+    p -= Pos(0, 8.0, LID_T - ENGRAVE) * FACE_UP * engrave("LoRa", LOGO_SIZE, ENGRAVE * 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         # counterbore from the top: the head drops in level with the lid
