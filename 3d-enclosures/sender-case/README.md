@@ -15,8 +15,9 @@ re-run — do not edit the STLs.
 
 ## Sizes
 
-- Outer 53.1 × 88.3 mm, 25.3 mm closed. Side walls, floor and lid 2.4 mm; the two end walls
-  5.0 mm, because the lid screws thread into them. Vertical corners rounded 4 mm, rims softened 1.2 mm.
+- Outer 53.1 × 88.3 mm, 26.4 mm closed. Side walls and floor 2.4 mm, lid **3.5 mm**, end walls
+  5.0 mm. The lid is thick so the 2.2 mm screw heads sink flush with 1.3 mm of plastic under
+  them; the end walls carry the threads. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
 - Board sits on four **5.5 mm** posts — its battery socket is on the **underside**, 4 mm thick,
   with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm

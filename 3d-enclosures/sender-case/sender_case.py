@@ -46,7 +46,7 @@ ANT_RUN = ANT_BODY_L + ANT_STIFF              # so this much must be straight; t
 SW_ROOM = 9.0                                 # corner kept free at the USB end for the switch
 
 # --- shell ----------------------------------------------------------------
-WALL, FLOOR, LID_T = 2.4, 2.4, 2.4
+WALL, FLOOR, LID_T = 2.4, 2.4, 3.5            # the lid is thicker so the screw heads sink flush
 END_WALL = 5.0                                # only as thick as the lid screws need:
                                               # a 1.7 mm pilot plus 1.6 mm of plastic a side
 BOARD_BAY_W = BOARD_W + 2 * BTN_OUT + GAP     # the buttons need the width, not the PCB
@@ -80,6 +80,7 @@ LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side
 # M2 x 12 screws cutting their own thread in the plastic — no brass inserts.
 # For M1.6 into brass inserts instead: SCREW_CLEAR_D 1.9, HEAD 3.4, INSERT_D 2.25, DEPTH 4.6.
 SCREW_CLEAR_D, SCREW_HEAD_D = 2.3, 4.2
+SCREW_HEAD_T = 2.2                            # head thickness, sunk into the lid
 SCREW_LEN = 12.0
 INSERT_D, INSERT_DEPTH = 1.7, SCREW_LEN - LID_T + 0.6   # pilot hole for a self-tapping M2
 SCREW_EDGE = 4.5                              # insert centre to the outside face, at the corner
@@ -221,7 +222,9 @@ def lid():
         p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
-        p -= Pos(x, y, LID_T) * Cone(SCREW_HEAD_D / 2, SCREW_CLEAR_D / 2, 1.0)
+        # counterbore from the top: the head drops in level with the lid
+        p -= Pos(x, y, LID_T - SCREW_HEAD_T / 2 + 0.05) * Cylinder(
+            SCREW_HEAD_D / 2, SCREW_HEAD_T + 0.1)
     return p
 
 
@@ -279,6 +282,7 @@ def check():
         ("antenna clear of the screw holes in x",
          (SCREW_DX - INSERT_D / 2) - (ant_cx + ANT_SMA_D / 2), 0.4),
         ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
+        ("lid left under the sunk screw head", LID_T - SCREW_HEAD_T, 1.0),
         ("pilot hole does not break through the base",
          BASE_H - INSERT_DEPTH, 1.5),
         ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
