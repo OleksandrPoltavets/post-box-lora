@@ -183,9 +183,13 @@ def base():
     # USB-C opening in the far end wall, at the socket's height on the board
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
     p -= Pos(board_cx, -OUT_L / 2, usb_z) * Box(USB_W, 3 * END_WALL, USB_H)
-    # recess outside, so the plug's moulding can come close enough to seat
+    # recess outside, so the plug's moulding can come close enough to seat. Its ceiling is
+    # a 16 mm bridge, so it gets a 45 deg chamfer to print without sagging.
     p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
         USB_W + 3.0, END_WALL, USB_H + 2.0)
+    p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z + (USB_H + 2.0) / 2) * Rot(
+        0, 90, 0) * Wedge(END_WALL, (USB_W + 3.0) / 2, (USB_W + 3.0) / 2,
+                          0, 0, END_WALL, (USB_W + 3.0) / 2)
 
     # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
     # open space between that wall and the end of the board.
@@ -333,6 +337,16 @@ def check():
          (INNER_L / 2) - (board_cy + BOARD_L / 2) - TERM_W, 0.4),
         ("cell fits its bay", INNER_L - CELL_L - (CAP_ROOM if CAP_D else 0), 0.4),
         ("cell clears the lid", INNER_H - CELL_D, 0.4),
+        # the lip narrows the top 3 mm of the cavity by a wall each side; the cell is round,
+        # so what matters is how wide it still is at that height
+        ("cell clears the lid lip",
+         (cell_cx - math.sqrt(max(0.0, (CELL_D / 2) ** 2
+                                  - (FLOOR + INNER_H - LIP_H - FLOOR - CELL_D / 2) ** 2)))
+         - (-(INNER_W / 2 - LIP_GAP - WALL)), 0.4),
+        ("switch ribs clear the lid lip",
+         (FLOOR + INNER_H - LIP_H) - (sw_z0 + SW_L + 1.0), 0.4),
+        ("cell held between the wall and its rib",
+         1.5 - abs((cell_cy + CELL_L / 2) - (INNER_L / 2 - GAP / 2)), 0.0),
         ("wall beside the USB recess",
          (OUT_W / 2 - R_SIDE) - (board_cx + (USB_W + 3.0) / 2), 0.4),
         ("wall outside the USB recess", END_WALL - 3.0, 1.0),
