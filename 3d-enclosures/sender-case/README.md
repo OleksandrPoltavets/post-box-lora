@@ -23,8 +23,11 @@ re-run — do not edit the STLs.
   slack, so pushing a plug in cannot shove it inward), two side ribs, four posts under it and two
   lid rails over it. The end stop sits inside the PCB's 3 mm rounded corners and to the cell side
   of the antenna run.
-- Board sits on four **5.5 mm** posts — its battery socket is on the **underside**, 4 mm thick,
-  with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm
+- Board sits on **two 5.5 mm rails** that run under the outer 2.5 mm of each long edge — the
+  header pad rows, where the underside is flat. The middle is left alone: that is where the
+  battery socket (4 mm thick, on the **underside**) and the SMD parts around it live, with only
+  1.5–3 mm of clear board beside the connector. The rails come no closer than 8.8 mm to the
+  centre line and stop 4 mm short of each end, inside the rounded corners. Two ribs locate the PCB sideways, because the bay is 4 mm
   wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
   wall stops it one way, the terminal nest the other. Two lid rails press its bare long edges,
   clear of the USB socket and the spring antenna in the middle. They sit 3 mm in from the PCB
