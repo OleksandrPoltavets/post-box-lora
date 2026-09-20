@@ -15,13 +15,26 @@ re-run — do not edit the STLs.
 
 ## Sizes
 
-- Outer 50.3 × 72.5 mm, base 22.9 mm high, lid 2.4 mm plus a 3 mm lip.
+- Outer 50.3 × 82.7 mm, 25.3 mm closed. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
-- Board sits on four 2 mm posts between two end stops; two lid rails press its bare long edges.
-  The rails clear the USB-C socket and the 2.4 GHz spring antenna in the middle.
-- 5 mm hole in the cell-end wall for the reed cable.
-- Four screw ears outside the walls: M3 self-tapping, 3.2 mm clearance in the lid, 2.6 mm pilot
-  in the base.
+- Board sits on four 2 mm posts; an end stop at one end and the terminal nest at the other hold
+  it. Two lid rails press its bare long edges and clear the USB-C socket and the 2.4 GHz spring
+  antenna in the middle.
+- **Service end (+Y):** 5 mm reed cable hole, a nest for the screw terminal, and a pocket for the
+  slide switch with its lever slot through the wall.
+- **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four M3
+  self-tapping screws: 3.2 mm countersunk clearance in the lid, 2.6 mm pilot in the base.
+
+## Parts these pockets assume — measure yours before printing
+
+| Part | Assumed | Change in `sender_case.py` |
+|---|---|---|
+| Slide switch, SS-12D00 class | body 8.0 × 3.8 × 4.0 mm, 12.8 mm over the lugs, lever slot 5 × 4 mm | `SW_L`, `SW_W`, `SW_H`, `SW_LUG_L`, `SW_ACT_L`, `SW_ACT_H` |
+| Screw terminal, KF301 class, 5 mm pitch | 10.2 × 8.4 × 10.0 mm | `TERM_L`, `TERM_W`, `TERM_H` |
+
+The switch pushes in from inside; its lugs sit in a shallow recess, so a drop of hot glue holds
+it. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up
+and are reachable with the lid off.
 
 ## Decisions
 
