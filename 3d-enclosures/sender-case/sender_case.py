@@ -67,7 +67,9 @@ BOARD_POST_H = BAT_CONN_H + BAT_LEAD          # stands the board over its batter
 PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 
 # --- holes and rounding ---------------------------------------------------
-REED_SLOT_W, REED_SLOT_H = 7.0, 4.0           # oval: the reed's two 1.5 mm wires lie side by side
+REED_WIRE_D = 1.4                             # the reed's two wires
+REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0.6 mm a side
+REED_SLOT_H = REED_WIRE_D + 0.8
 USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end wall
 RAIL_W, RAIL_IN = 3.0, 3.0                    # lid rails: width, and how far in from the PCB
                                               # edge they sit, to stay off the lid lip
@@ -302,7 +304,11 @@ def check():
          END_WALL - 2 * ANT_WASHER_T, 2.0),
         ("washer seat clear of the terminal nest",
          (ant_cx - ANT_WASHER_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
-        ("reed slot fits two wires", REED_SLOT_W - 2 * 1.5, 2.0),
+        ("reed slot fits two wires side by side",
+         REED_SLOT_W - 2 * REED_WIRE_D, 0.6),
+        ("reed slot not needlessly big",
+         2.5 - (REED_SLOT_W - 2 * REED_WIRE_D), 0.0),
+        ("reed slot tall enough", REED_SLOT_H - REED_WIRE_D, 0.6),
         ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
         ("lid left under the sunk screw head", LID_T - SCREW_HEAD_T, 1.0),
         ("pilot hole does not break through the base",

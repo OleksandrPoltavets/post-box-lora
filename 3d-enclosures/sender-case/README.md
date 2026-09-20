@@ -26,8 +26,8 @@ re-run — do not edit the STLs.
   clear of the USB socket and the spring antenna in the middle. They sit 3 mm in from the PCB
   edge, which keeps them off the lid lip (0.85 mm) and off the LED window.
 
-- **Service end (+Y), side by side:** the screw terminal with a **7 × 4 mm oval** reed cable slot
-  behind it — the reed's two 1.5 mm wires go in side by side, not stacked —
+- **Service end (+Y), side by side:** the screw terminal with a **4 × 2.2 mm oval** reed cable slot
+  behind it — the reed's two 1.4 mm wires go in side by side, with 0.6 mm a side —
   and the **SMA bulkhead**. Behind the SMA is a 19 mm straight run: 4 mm of rigid connector plus
   the pigtail's first 15 mm, which will not bend. The rest of its 98 mm reaches the LoRa socket
   at the far end of the board.
