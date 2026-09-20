@@ -18,6 +18,9 @@ from build123d import *
 
 # --- parts we house -------------------------------------------------------
 BOARD_L, BOARD_W, BOARD_H = 58.1, 22.6, 8.2   # HTIT-WSL_V3 datasheet, no headers
+PCB_T = 1.6                                   # bare board thickness
+USB_SOCKET_W, USB_SOCKET_H = 9.0, 3.2         # the USB-C receptacle, sitting on the PCB top
+USB_CLR = 1.5                                 # clearance around it for the plug
 BTN_OUT = 1.4                                 # RST and USER buttons stand past both long edges
 BAT_CONN_H = 4.0                              # battery socket, on the BOTTOM face
 BAT_LEAD = 1.5                                # its wires run along the underside
@@ -70,7 +73,8 @@ PRESS_PAD_H = INNER_H - BOARD_POST_H - BOARD_H - 0.3
 REED_WIRE_D = 1.4                             # the reed's two wires
 REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0.6 mm a side
 REED_SLOT_H = REED_WIRE_D + 0.8
-USB_W, USB_H = 13.0, 7.5                      # opening for a USB-C plug, -Y end wall
+USB_W = USB_SOCKET_W + 2 * USB_CLR            # opening for a USB-C plug, -Y end wall
+USB_H = USB_SOCKET_H + 2 * USB_CLR            # both derived from the socket, not guessed
 RAIL_W, RAIL_IN = 3.0, 3.0                    # lid rails: width, and how far in from the PCB
                                               # edge they sit, to stay off the lid lip
 LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
@@ -222,7 +226,7 @@ def base():
                  sw_z0 + (SW_L + 1.0) / 2) * Box(SW_D, 2.0, SW_L + 1.0)
 
     # USB-C opening in the far end wall, at the socket's height on the board
-    usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
+    usb_z = FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H / 2      # on the socket's own centre
     p -= Pos(board_cx, -OUT_L / 2, usb_z) * Box(USB_W, 3 * END_WALL, USB_H)
     # recess outside, so the plug's moulding can come close enough to seat. Its ceiling is
     # only 3 mm deep, so it bridges fine without a chamfer.
@@ -247,10 +251,9 @@ def base():
 
     # labels beside each opening, on the outside walls
     # each label sits clear of its opening: below the two big recesses, above the reed slot
-    usb_bottom = usb_z - (USB_H + 2.0) / 2
+    usb_top = usb_z + (USB_H + 2.0) / 2
     marks = [
-        ("USB-C", board_cx, -OUT_L / 2 + ENGRAVE, usb_bottom - 1.0 - MARK_SIZE / 2,
-         FACE_NEG_Y),
+        ("USB-C", board_cx, -OUT_L / 2 + ENGRAVE, usb_top + 1.0 + MARK_SIZE / 2, FACE_NEG_Y),
         ("ANT", ant_cx, OUT_L / 2 - ENGRAVE,
          ant_cz - ANT_WASHER_D / 2 - 1.0 - MARK_SIZE / 2, FACE_POS_Y),
         ("REED", term_cx - 3.0, OUT_L / 2 - ENGRAVE,
@@ -311,8 +314,9 @@ def outer_clearance(x, y):
 
 def check():
     """Numeric audit: clearances, and no cut allowed to swallow a screw hole."""
-    usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
-    usb_bottom_check = usb_z - (USB_H + 2.0) / 2
+    usb_z = FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H / 2
+    usb_top_check = usb_z + (USB_H + 2.0) / 2
+    socket = (FLOOR + BOARD_POST_H + PCB_T, FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H)
     sw_z = sw_z0 + SW_L / 2
     board_top = FLOOR + BOARD_POST_H + BOARD_H
     term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
@@ -378,8 +382,12 @@ def check():
         ("USB-C label fits the end wall",
          (OUT_W / 2 - R_SIDE) - (board_cx + text_width("USB-C", MARK_SIZE) / 2), 0.4),
         ("labels stay on the wall",
-         min(usb_bottom_check - MARK_SIZE / 2 - 1.0,
+         min(BASE_H - (usb_top_check + 1.0 + MARK_SIZE),
              BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + MARK_SIZE)), 1.0),
+        ("USB opening centred on the socket",
+         1.0 - abs(usb_z - sum(socket) / 2), 0.0),
+        ("USB opening clears the socket all round",
+         min(socket[0] - (usb_z - USB_H / 2), (usb_z + USB_H / 2) - socket[1]), 1.0),
         ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
         ("lid left under the sunk screw head", LID_T - SCREW_HEAD_T, 1.0),
         ("pilot hole does not break through the base",

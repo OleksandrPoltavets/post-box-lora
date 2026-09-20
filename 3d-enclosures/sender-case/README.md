@@ -34,8 +34,9 @@ re-run — do not edit the STLs.
 - **Cell-side wall (−X), by the cell's end:** the slide switch, **upright**, in the corner the
   cell is ribbed out of — next to the battery it switches. That wall is 2.4 mm, so the lever
   stands 1.6 mm proud through its vertical slot, with no thinned panel and no finger recess.
-- **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
-  so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
+- **USB end (−Y):** a **12 × 6.2 mm** opening for the USB-C plug, derived from the receptacle
+  (9 × 3.2 mm on top of the 1.6 mm PCB) plus 1.5 mm all round, centred on the socket rather than
+  guessed. Outside, the wall is recessed 15 × 8.2 mm so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
 - **LED window in the lid**, 4 × 6 mm, cut right through, over the two LEDs: 11.3 mm in from the
   USB end and 5 mm in from the nearest long edge. `LED_WIN_T = 0.6` leaves a skin of PETG
