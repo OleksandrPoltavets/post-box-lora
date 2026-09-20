@@ -43,11 +43,27 @@ def want(label, ok, detail=""):
         fails.append(label)
 
 
-base, lid = triangles("sender-case-base.stl"), triangles("sender-case-lid.stl")
+def unroll(tris):
+    """The lid exports rolled 180 deg for printing; put it back in model coordinates."""
+    return [[[v[0], -v[1], -v[2]] for v in t] for t in tris]
+
+
+base = triangles("sender-case-base.stl")
+lid = unroll(triangles("sender-case-lid.stl"))
 
 for name, path in (("base", "sender-case-base.stl"), ("lid", "sender-case-lid.stl")):
     m = trimesh.load(path)
     want(f"{name} is a closed solid", m.is_watertight and m.is_winding_consistent)
+
+# the parts must land print-side-down when a slicer drops them on the bed
+lid_mesh = trimesh.load("sender-case-lid.stl")
+want("lid exports ready to print, lettered face down",
+     abs(lid_mesh.bounds[0][2] - (-C.LID_T)) < 0.01,
+     f"lowest point z={lid_mesh.bounds[0][2]:.2f}, lettered face is at z={-C.LID_T:.2f}")
+base_mesh = trimesh.load("sender-case-base.stl")
+want("base exports ready to print, open side up",
+     abs(base_mesh.bounds[0][2]) < 0.01,
+     f"lowest point z={base_mesh.bounds[0][2]:.2f}")
 
 # the board's seat: solid under both edge strips, hollow under the middle where the
 # battery socket and its SMD parts hang. Tested by asking the mesh, not by counting edges.

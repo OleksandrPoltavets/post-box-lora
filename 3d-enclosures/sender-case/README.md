@@ -157,8 +157,13 @@ opening the size the socket needs.
 
 ## Print
 
-A1 mini, **0.4 mm nozzle**, PETG, 0.2 mm layers, 4 walls, 15% infill. Base open side up, lid
-flat face down (logo against the plate). **No supports.** A 0.2 mm nozzle buys nothing here and
+A1 mini, **0.4 mm nozzle**, PETG, 0.2 mm layers, 4 walls, 15% infill. **No supports.**
+
+**Both STLs export print-side-down**, so a slicer that drops them on the bed gets it right with
+no rotating: the base sits open side up, and the lid is rolled 180° at export so its lettered
+face lies on the plate with the lip and rails growing upward. In the slicer's first layer the
+lid's letters read **mirrored** — that is the sign it is the right way round. If they read
+normally, the lid is upside down and its plate is floating 13 mm in the air on two thin fins. A 0.2 mm nozzle buys nothing here and
 would triple the time: the thinnest feature is a 0.58 mm letter stroke and the thinnest wall is
 2 mm — 1.4 and 5 nozzle widths.
 

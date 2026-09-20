@@ -565,7 +565,12 @@ def check():
 if __name__ == "__main__":
     check()
     export_stl(base(), "sender-case-base.stl")
-    export_stl(lid(), "sender-case-lid.stl")
+    # The lid is modelled the way it sits on the box — lettered face up, lip and rails hanging
+    # below. It must PRINT the other way up, so the export is rolled 180 deg: its lowest point
+    # is then the lettered face, a slicer drops it flat on the bed, and the lip and rails grow
+    # upward with nothing to support. In the slicer's first layer the letters read mirrored;
+    # that is how you know it is the right way round.
+    export_stl(Rot(180, 0, 0) * lid(), "sender-case-lid.stl")
     print(f"outer {OUT_W:.1f} x {OUT_L:.1f} mm, closed height {BASE_H + LID_T:.1f} mm, "
           f"cavity {INNER_W:.1f} x {INNER_L:.1f} x {INNER_H:.1f} mm, "
           f"board rails {PRESS_PAD_H:.1f} mm")
