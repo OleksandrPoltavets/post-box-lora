@@ -37,8 +37,10 @@ GAP = 1.2                                     # clearance around each part
 
 ANT_SMA_D = 6.5                               # SMA bulkhead hole, antenna screws on outside
 ANT_BODY_D = 9.0                              # widest part of the connector inside the case
-ANT_RUN = 22.0                                # straight room the connector needs behind the nut
-SW_ROOM = 9.0                                 # corner kept free at the USB end for the switch
+ANT_BODY_L = 4.0                              # rigid length behind the nut, measured 2026-09-20
+ANT_TAIL = 15.0                               # pigtail after it: 3 mm thick, so it must sit
+                                              # near the board's LoRa socket at the USB end
+ANT_ROOM = ANT_BODY_L + 3.0                   # corner kept free at the USB end for it
 
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 2.4
@@ -48,8 +50,7 @@ DIVIDER = 2.0
 BAY_W = CELL_D + GAP
 INNER_W = BAY_W + DIVIDER + BOARD_BAY_W
 CAP_ROOM = (CAP_D + 3.0) if CAP_D else 0.0
-# the service end must hold the antenna connector's straight run beside the terminal
-INNER_L = max(CELL_L + GAP + CAP_ROOM + SW_ROOM, BOARD_L + GAP + ANT_RUN)
+INNER_L = max(CELL_L + GAP + CAP_ROOM + ANT_ROOM, BOARD_L + GAP + TERM_W + 2.0)
 INNER_H = CELL_D + 2.0                        # the cell is the tall part
 OUT_W, OUT_L = INNER_W + 2 * WALL, INNER_L + 2 * END_WALL
 BASE_H = FLOOR + INNER_H
@@ -80,15 +81,18 @@ R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 # the cell sits at the other end, leaving the antenna connector its room at the USB end.
 board_cy = -(INNER_L / 2 - GAP / 2 - BOARD_L / 2)
 cell_cy = INNER_L / 2 - GAP / 2 - CELL_L / 2
-# service end, left to right: screw terminal, then the SMA bulkhead beside it
+# service end, left to right: screw terminal, then the switch standing upright beside it
 term_cx = (INNER_W / 2 - BOARD_BAY_W) + 1.0 + TERM_L / 2
-ant_cx = (term_cx + TERM_L / 2 + INNER_W / 2) / 2
-ant_cz = FLOOR + INNER_H / 2
-# switch: upright on the cell-side wall, in the free corner at the USB end
-sw_cy = -INNER_L / 2 + SW_ROOM / 2
+sw_cx = (term_cx + TERM_L / 2 + INNER_W / 2) / 2
 sw_z0 = FLOOR + 1.0                           # switch body runs upward from here
+# antenna: USB end wall, on the cell side but as close to the board as its body allows,
+# because the pigtail is short and the LoRa socket is at that end of the board
+ant_cz = FLOOR + INNER_H / 2
+ant_cx = -INNER_W / 2 + BAY_W - ANT_BODY_D / 2 - 0.5
 cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
+# the board's LoRa socket: cell-side edge, a little in from the USB end
+lora_socket = (board_cx - BOARD_W / 2 + 4.0, board_cy - BOARD_L / 2 + 8.0)
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
             for sx in (-1, 1) for sy in (-1, 1)]
 
@@ -151,15 +155,16 @@ def base():
     p -= Pos(term_cx, OUT_L / 2, FLOOR + 4.5) * Rot(90, 0, 0) * Cylinder(
         REED_HOLE_D / 2, 3 * END_WALL)
 
-    # slide switch: upright against the cell-side wall, in the corner by the cell's end,
-    # beside the battery it switches. The wall is 2.4 mm there, so the lever clears it
-    # without a recess.
+    # slide switch: upright inside the service end wall, beside the terminal. That wall is
+    # thick, so it is thinned to SW_PANEL behind a finger recess and the lever passes through.
     sw_z = sw_z0 + SW_L / 2                                          # lever height
-    p -= Pos(-OUT_W / 2, sw_cy, sw_z) * Box(
-        4 * WALL, SW_ACT_H + 0.6, SW_SLOT_L)                         # lever slot, vertical
-    for sy in (-1, 1):                                               # ribs that hold the body
-        p += Pos(-INNER_W / 2 + SW_D / 2, sw_cy + sy * (SW_H / 2 + 0.3 + 1.0),
-                 sw_z0 + (SW_L + 1.0) / 2) * Box(SW_D, 2.0, SW_L + 1.0)
+    p -= Pos(sw_cx, OUT_L / 2, sw_z) * Box(
+        SW_ACT_H + 0.6, 3 * END_WALL, SW_SLOT_L)                     # lever slot, vertical
+    p -= Pos(sw_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z) * Box(
+        SW_DIMPLE_H, END_WALL - SW_PANEL, SW_DIMPLE_W)               # finger recess
+    for sx in (-1, 1):                                               # ribs that hold the body
+        p += Pos(sw_cx + sx * (SW_H / 2 + 0.3 + 1.0), INNER_L / 2 - SW_D / 2,
+                 sw_z0 + (SW_L + 1.0) / 2) * Box(2.0, SW_D, SW_L + 1.0)
 
     # USB-C opening in the far end wall, at the socket's height on the board
     usb_z = FLOOR + BOARD_POST_H + 1.6 + (USB_H - 1.6) / 2
@@ -168,11 +173,11 @@ def base():
     p -= Pos(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z) * Box(
         USB_W + 3.0, END_WALL, USB_H + 2.0)
 
-    # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
-    # open space between that wall and the end of the board.
-    p -= Pos(ant_cx, OUT_L / 2, ant_cz) * Rot(90, 0, 0) * Cylinder(
+    # SMA bulkhead in the USB end wall, cell side: 4 mm of body inside, then a 15 mm
+    # pigtail that only has to reach the LoRa socket at that same end of the board.
+    p -= Pos(ant_cx, -OUT_L / 2, ant_cz) * Rot(90, 0, 0) * Cylinder(
         ANT_SMA_D / 2, 3 * END_WALL)
-    # rib that keeps the cell out of the switch's corner
+    # rib that keeps the cell out of the connector's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
     # lid screws: insert holes down into the end walls
@@ -226,9 +231,11 @@ def check():
         "USB hole": box(board_cx, -OUT_L / 2, usb_z, USB_W, 3 * END_WALL, USB_H),
         "USB recess": box(board_cx, -(OUT_L / 2 + END_WALL / 2) + 3.0, usb_z,
                           USB_W + 3.0, END_WALL, USB_H + 2.0),
-        "antenna hole": box(ant_cx, OUT_L / 2, ant_cz, ANT_SMA_D, 3 * END_WALL, ANT_SMA_D),
-        "switch lever slot": box(-OUT_W / 2, sw_cy, sw_z,
-                                 4 * WALL, SW_ACT_H + 0.6, SW_SLOT_L),
+        "antenna hole": box(ant_cx, -OUT_L / 2, ant_cz, ANT_SMA_D, 3 * END_WALL, ANT_SMA_D),
+        "switch lever slot": box(sw_cx, OUT_L / 2, sw_z,
+                                 SW_ACT_H + 0.6, 3 * END_WALL, SW_SLOT_L),
+        "switch finger recess": box(sw_cx, OUT_L / 2 - (END_WALL - SW_PANEL) / 2, sw_z,
+                                    SW_DIMPLE_H, END_WALL - SW_PANEL, SW_DIMPLE_W),
         "reed hole": box(term_cx, OUT_L / 2, FLOOR + 4.5,
                          REED_HOLE_D, 3 * END_WALL, REED_HOLE_D),
     }
@@ -244,21 +251,28 @@ def check():
                              f"by {gap:.2f} mm")
 
     checks = [
-        ("switch corner clear of the cell", SW_ROOM - SW_H - 1.5, 0.4),
-        ("switch and ribs clear of the cell bay",
-         BAY_W - (SW_D + 2.0), 4.0),
-        ("lever reaches past the wall", SW_ACT_OUT - WALL, 1.0),
-        ("antenna beside the terminal",
-         (ant_cx - ANT_BODY_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
-        ("antenna body inside the bay", INNER_W / 2 - (ant_cx + ANT_BODY_D / 2), 0.4),
+        ("switch beside the terminal, not over it",
+         (sw_cx - SW_H / 2 - 1.3 - 1.0) - (term_cx + TERM_L / 2 + 1.3), 0.4),
+        ("switch and ribs inside the bay",
+         INNER_W / 2 - (sw_cx + SW_H / 2 + 1.3 + 1.0), 0.4),
+        ("finger recess clear of the rounded corner",
+         (OUT_W / 2 - R_SIDE) - (sw_cx + SW_DIMPLE_H / 2), 0.4),
+        ("lever reaches past the panel", SW_ACT_OUT - SW_PANEL, 1.0),
+        ("finger recess wider than the lever sweep", SW_DIMPLE_W - SW_SLOT_L, 1.0),
+        ("antenna body fits its corner", ANT_ROOM - ANT_BODY_L, 1.0),
+        ("antenna body fits the cell bay width", BAY_W - ANT_BODY_D, 4.0),
+        ("antenna clear of the USB recess",
+         (board_cx - (USB_W + 3.0) / 2) - (ant_cx + ANT_BODY_D / 2), 1.0),
         ("antenna clear of the inserts in z",
          (BASE_H - INSERT_DEPTH) - (ant_cz + ANT_SMA_D / 2), 0.4),
+        ("pigtail reaches the LoRa socket",
+         ANT_TAIL - math.hypot(lora_socket[0] - ant_cx,
+                               lora_socket[1] - (-INNER_L / 2 + ANT_BODY_L)), 0.0),
         ("screw bites into the insert", 6.0 - LID_T - 1.0, 2.0),
         ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
-        ("room in the switch corner",
-         (cell_cy - CELL_L / 2) - (-INNER_L / 2) - 2.0, SW_H + 1.0),
-        ("straight run for the antenna connector",
-         (INNER_L / 2 - (board_cy + BOARD_L / 2)) - ANT_RUN, 0.0),
+        ("room in the antenna corner",
+         (cell_cy - CELL_L / 2) - (-INNER_L / 2) - 2.0, ANT_BODY_L + 1.0),
+
         ("antenna hole below the lid lip",
          (FLOOR + INNER_H - LIP_H) - (ant_cz + ANT_SMA_D / 2), 0.4),
         ("antenna hole above the floor", (ant_cz - ANT_SMA_D / 2) - FLOOR, 0.4),
