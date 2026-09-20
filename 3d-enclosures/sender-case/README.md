@@ -15,19 +15,21 @@ re-run — do not edit the STLs.
 
 ## Sizes
 
-- Outer 53.4 × 91.7 mm, 25.3 mm closed. Vertical corners rounded 4 mm, rims softened 1.2 mm.
+- Outer 53.1 × 94.3 mm, 25.3 mm closed. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
 - Board sits on four **5.5 mm** posts — its battery socket is on the **underside**, 4 mm thick,
   with the leads running along it. Two ribs locate the PCB sideways, because the bay is 4 mm
   wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
   wall stops it one way, the terminal nest the other. Two lid rails press its bare long edges,
   clear of the USB socket and the spring antenna in the middle.
-- **Antenna:** a 6.5 mm SMA bulkhead hole in the **cell-side long wall**, in the corner the cell
-  is ribbed out of. The connector lies across the cell bay with a **22 mm clear run** (`ANT_RUN`)
-  — the divider stops short there — and the wall is 2.4 mm, which is what a bulkhead nut expects.
+
 - **Service end (+Y), side by side:** the screw terminal with the 5 mm reed cable hole behind it,
-  and the slide switch **standing upright** next to it, its 15 mm length running up the wall.
-  Nothing is stacked on anything.
+  and the **SMA bulkhead** next to it. The connector's 22 mm straight run is the open space
+  between that wall and the end of the board; past that, the tail lies over the flat board to
+  the LoRa socket at the far end.
+- **Cell-side wall (−X), by the cell's end:** the slide switch, **upright**, in the corner the
+  cell is ribbed out of — next to the battery it switches. That wall is 2.4 mm, so the lever
+  stands 1.6 mm proud through its vertical slot with no finger recess needed.
 - **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
   so the plug's moulding can seat. The board sits hard against this wall — that is what makes the
   plug reach the socket — so the wall is also the board's end stop.
@@ -79,14 +81,12 @@ uv run --with build123d python sender_case.py
   ~150 µA while the charger pushes ~500 mA.
 - **No reservoir capacitor.** Dropped 2026-09-20 with the leaf-spring holder gone. `CAP_D` in the
   script adds a socket for one at the cell-bay end if a door slam ever causes a false `flap`.
-- **Antenna screws onto the case, through a side wall.** The connector needs 22 mm of straight
-  room behind the nut. Out of an end wall that meant a 102 mm box; across the cell bay it costs
-  only 0.3 mm of width, because the cell bay plus the divider already measure 21.7 mm. The cell
-  is pushed to the service end and ribbed out of an 11 mm corner, which is the box's extra
-  length. `ANT_SMA_D = 0` with `ANT_ROOM = 0` goes back to a bare whip inside and a 81.9 mm box.
-- **The switch stays at the service end, not the cell side.** It is 15 mm long and needs 5.5 mm
-  behind the wall. The cell leaves 0.6 mm along its whole bay; the only cell-side gap is the
-  antenna corner, where the connector body would sit 0.15 mm away.
+- **Antenna screws onto the case, at the service end.** The connector needs 22 mm of straight
+  room behind the nut, and the gap between that wall and the end of the board gives it, because
+  the board is flat and the tail can lie over it afterwards. That sets the case length.
+- **The switch is on the cell side, upright.** It is 15 mm long, which fits vertically in a
+  20.5 mm cavity, and 5.5 mm deep, which fits the corner the cell is kept out of. Lying flat it
+  needed the service end and left 0.8 mm over the terminal.
 - **The lid already has a full-perimeter tongue** — a 3 mm lip, 0.25 mm clearance a side, that
   drops inside the base all the way round, the same joint as WPMesh2. A groove cut into the base
   rim instead would leave 0.6 mm walls either side of it, so the tongue stays on the lid.
