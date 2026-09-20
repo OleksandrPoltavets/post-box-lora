@@ -20,7 +20,9 @@ re-run — do not edit the STLs.
 - Board sits on four 2 mm posts; an end stop at one end and the terminal nest at the other hold
   it. Two lid rails press its bare long edges and clear the USB-C socket and the 2.4 GHz spring
   antenna in the middle.
-- **Cell-side wall (−X):** 4 mm antenna cable hole.
+- **Antenna:** a 6.5 mm SMA bulkhead hole in the USB end wall, on the cell side, with 8.6 mm of
+  clear space behind it for the connector body and the pigtail bend. A rib keeps the cell out of
+  that space. The board's LoRa socket is at the same end, so the pigtail stays short.
 - **Service end (+Y):** 5 mm reed cable hole, a nest for the screw terminal, and a pocket for the
   slide switch with its lever slot through the wall.
 - **USB end (−Y):** a 13 × 7.5 mm opening for a USB-C plug, with the outside of the wall recessed
@@ -73,12 +75,16 @@ uv run --with build123d python sender_case.py
   ~150 µA while the charger pushes ~500 mA.
 - **No reservoir capacitor.** Dropped 2026-09-20 with the leaf-spring holder gone. `CAP_D` in the
   script adds a socket for one at the cell-bay end if a door slam ever causes a false `flap`.
-- **Antenna outside, on its own cable.** The sender ships with an IPEX whip — thin wire, u.FL
-  clip, no screw connector (the SMA one belongs to the receiver). A 4 mm hole in the cell-side
-  long wall, 17.3 mm up and 12 mm in from the USB end, passes the clip and the cable; seal it
-  with glue. There is 2.5 mm between the cell and the wall at that height for the cable to run.
-  A screw-in SMA bulkhead would not fit any wall — it needs 10–15 mm behind the hole, and only
-  the space above the board has that.
+- **Antenna screws onto the case.** A 6.5 mm SMA bulkhead needs room behind the panel, so the
+  cavity is 10 mm longer than the cell needs and the cell is pushed to the service end. That is
+  what the box's 90.7 mm length buys. Set `ANT_ROOM = 0` and `ANT_SMA_D = 0` to go back to a
+  bare IPEX whip inside and a 81.9 mm box.
+- **The switch stays at the service end, not the cell side.** It is 15 mm long and needs 5.5 mm
+  behind the wall. The cell leaves 0.6 mm along its whole bay; the only cell-side gap is the
+  antenna corner, where the connector body would sit 0.15 mm away.
+- **The lid already has a full-perimeter tongue** — a 3 mm lip, 0.25 mm clearance a side, that
+  drops inside the base all the way round, the same joint as WPMesh2. A groove cut into the base
+  rim instead would leave 0.6 mm walls either side of it, so the tongue stays on the lid.
 - **No outside USB.** The cell charges through the board's own USB-C with the lid off.
 - **Not waterproof.** The letterbox is indoors.
 
