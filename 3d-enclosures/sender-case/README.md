@@ -40,13 +40,19 @@ re-run — do not edit the STLs.
 | Part | Assumed | Change in `sender_case.py` |
 |---|---|---|
 | Slide switch (measured 2026-09-20) | body 15 × 5.7 × 5.5 mm, 19.5 mm over the lugs, lever 3 × 3 mm standing 4 mm proud and sweeping 6.7 mm | `SW_L`, `SW_H`, `SW_D`, `SW_LUG_L`, `SW_ACT_*`, `SW_SLOT_L` |
-| Screw terminal, KF301 class, 5 mm pitch | 10.2 × 8.4 × 10.0 mm — **still unmeasured** | `TERM_L`, `TERM_W`, `TERM_H` |
+| Screw terminal, KF301 2-pin, 5 mm pitch | 10.0 × 7.6 × 10.0 mm, measured 2026-09-20 | `TERM_L`, `TERM_W`, `TERM_H` |
 
 The switch is too big for a wall pocket, so it sits **inside** the case against the end wall,
 between two printed ribs, with a drop of hot glue. The wall is thinned to 2 mm behind a finger
 recess, and the lever passes through a 7.3 mm slot in that panel — it then stands 2 mm proud,
-enough to flick. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up
-and are reachable with the lid off.
+enough to flick. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up and
+are reachable with the lid off. **Snip its two PCB pins off first** — the block is a
+through-hole part, and 10 mm of block plus 3.5 mm of pin does not clear the switch above it. Two
+1.2 mm reliefs in the nest floor forgive a rough snip. Solder the two wires to the pin stubs and
+run them to the board.
+
+Its clamp takes 22–14 AWG, far thicker than a reed lead. Tin the reed wire ends or fold them
+double, or the clamp will not hold them.
 
 ## Checks
 

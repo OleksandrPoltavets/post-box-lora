@@ -17,7 +17,8 @@ from build123d import *
 # --- parts we house -------------------------------------------------------
 BOARD_L, BOARD_W, BOARD_H = 58.1, 22.6, 8.2   # HTIT-WSL_V3 datasheet, no headers
 CELL_D, CELL_L = 18.5, 66.5                   # 18650 with tabs folded
-TERM_L, TERM_W, TERM_H = 10.2, 8.4, 10.0      # screw terminal, KF301-class, 5 mm pitch
+TERM_L, TERM_W, TERM_H = 10.0, 7.6, 10.0      # KF301 2-pin, 5 mm pitch, measured 2026-09-20
+TERM_PIN_PITCH = 5.0                          # its two PCB pins; snip them, these are the reliefs
 SW_L, SW_H, SW_D = 15.0, 5.7, 5.5             # slide switch body, measured 2026-09-20
 SW_LUG_L = 19.5                               # length over the two mounting lugs
 SW_ACT_L, SW_ACT_H, SW_ACT_OUT = 3.0, 3.0, 4.0  # lever: section, and how far it stands proud
@@ -107,6 +108,9 @@ def base():
         p += Pos(board_cx + sx * (TERM_L / 2 + 0.3 + 1.0), term_cy,
                  FLOOR + 1.5) * Box(2.0, TERM_W + 1.2, 3.0)
     p += Pos(board_cx, term_cy - TERM_W / 2 - 1.6, FLOOR + 1.5) * Box(TERM_L + 4, 2.0, 3.0)
+    # reliefs under the block's two pins, so a rough snip still sits flat
+    for sx in (-1, 1):
+        p -= Pos(board_cx + sx * TERM_PIN_PITCH / 2, term_cy, FLOOR - 0.6) * Box(2.6, 3.2, 1.2)
 
     # capacitor socket at the service end of the cell bay, plus a stop for the cell
     if CAP_D:
@@ -215,6 +219,8 @@ def check():
         ("lever reaches past the panel", SW_ACT_OUT - SW_PANEL, 1.0),
         ("finger recess wider than the lever sweep", SW_DIMPLE_W - SW_SLOT_L, 1.0),
         ("screw bites into the insert", 6.0 - LID_T - 1.0, 2.0),
+        ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
+        ("terminal top below the switch", (sw_z - SW_H / 2) - (FLOOR + TERM_H), 0.4),
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
         ("LED window lands over the board",
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
