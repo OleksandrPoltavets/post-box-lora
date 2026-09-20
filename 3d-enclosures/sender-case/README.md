@@ -43,8 +43,10 @@ re-run — do not edit the STLs.
   `ANT_FLAT_W` against your connector.
 - **The mating rims are square.** Only the vertical corners and the two outer faces are rounded,
   so base and lid close flat on each other.
-- **Screws are inside the walls, not on ears.** Both end walls are 6.5 mm thick and take four
-  **M1.6 × 6 screws into M1.6 brass heat-set inserts** (4 mm long, 2.5 mm OD). The base has
+- **Screws are inside the walls, not on ears**, and sit hard against the sides: `SCREW_EDGE`
+  puts each insert 4.5 mm in from the outside face, which is as close as the 4 mm corner
+  rounding allows with 1.5 mm of plastic left around the brass. Both end walls are 6.5 mm thick
+  and take four **M1.6 × 6 screws into M1.6 brass heat-set inserts** (4 mm long, 2.5 mm OD). The base has
   2.25 mm holes, 4.6 mm deep — under the insert's outside diameter, because the brass is melted
   in with a soldering iron. The lid has 1.9 mm clearance holes, countersunk to 3.4 mm.
 

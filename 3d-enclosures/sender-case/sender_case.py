@@ -79,7 +79,8 @@ LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side
 # M1.6 x 6 screws into brass heat-set inserts, M1.6 x 4 long x 2.5 OD
 SCREW_CLEAR_D, SCREW_HEAD_D = 1.9, 3.4
 INSERT_D, INSERT_DEPTH = 2.25, 4.6            # hole is under the 2.5 OD: brass melts in
-SCREW_DX, SCREW_DEPTH = 19.0, INSERT_DEPTH
+SCREW_EDGE = 4.5                              # insert centre to the outside face, at the corner
+SCREW_DEPTH = INSERT_DEPTH
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 
 # the board sits hard against the USB end wall, so a plug can reach the socket.
@@ -95,6 +96,7 @@ sw_cy = -INNER_L / 2 + SW_ROOM / 2
 sw_z0 = FLOOR + 1.0                           # switch body runs upward from here
 cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
+SCREW_DX = OUT_W / 2 - SCREW_EDGE             # as close to the side walls as the rounding allows
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
             for sx in (-1, 1) for sy in (-1, 1)]
 
@@ -279,6 +281,15 @@ def check():
          (FLOOR + INNER_H - LIP_H) - (sw_z0 + SW_L), 0.4),
 
         ("plastic around each insert", (END_WALL - INSERT_D) / 2, 1.5),
+        # near the rounded corner the nearest outside surface is the fillet arc
+        ("plastic outside each insert at the corner",
+         R_SIDE - math.hypot(max(0.0, SCREW_DX - (OUT_W / 2 - R_SIDE)),
+                             max(0.0, (INNER_L / 2 + END_WALL / 2) - (OUT_L / 2 - R_SIDE)))
+         - INSERT_D / 2, 1.5),
+        ("plastic outside each screw head at the corner",
+         R_SIDE - math.hypot(max(0.0, SCREW_DX - (OUT_W / 2 - R_SIDE)),
+                             max(0.0, (INNER_L / 2 + END_WALL / 2) - (OUT_L / 2 - R_SIDE)))
+         - SCREW_HEAD_D / 2, 0.8),
         ("LED window lands over the board",
          (BOARD_W / 2) - (LED_FROM_EDGE + LED_WIN_W / 2), 0.0),
 
