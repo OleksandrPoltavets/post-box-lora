@@ -82,8 +82,8 @@ shown up at all. `check()` now holds every stroke above the nozzle.
 
 | Where | Text |
 |---|---|
-| Lid, outer face | `LoRa` |
-| USB end wall, outside | `USB` |
+| Lid, outer face | `LoRa`, and `LED` beside the window |
+| USB end wall, outside | `USB-C` |
 | Service end wall, outside | `ANT`, `REED` |
 | Cell-side wall, outside | `PWR` |
 | Cell bay floor | `NCR18650B  18650` |
@@ -91,6 +91,11 @@ shown up at all. `check()` now holds every stroke above the nozzle.
 
 `FACE_UP`, `FACE_NEG_Y`, `FACE_POS_Y` and `FACE_NEG_X` in the script set which way each block
 faces; get one wrong and the text comes out mirrored, so check a render before printing.
+`text_width()` measures real lettering, so the fit checks do not guess.
+
+The `V/` mark on the Thingiverse lid is **Meshtastic's** logo, not LoRa's — a different project,
+which this node does not run. Semtech's LoRa wordmark is a trademarked raster image with strokes
+too fine to engrave at this size, so the lid carries the plain word instead.
 
 ## Checks
 

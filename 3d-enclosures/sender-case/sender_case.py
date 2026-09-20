@@ -148,6 +148,12 @@ FACE_POS_Y = Rot(0, 0, 180) * Rot(90, 0, 0)
 FACE_NEG_X = Rot(0, 0, -90) * Rot(90, 0, 0)
 
 
+def text_width(txt, size, bold=True):
+    """Actual width of a block of lettering, so checks measure rather than guess."""
+    style = FontStyle.BOLD if bold else FontStyle.REGULAR
+    return Text(txt, font_size=size, font=FONT, font_style=style).bounding_box().size.X
+
+
 def oval_hole(w, h, depth):
     """A slot lying along Y: two round ends of diameter h, w across overall."""
     solid = Rot(90, 0, 0) * Cylinder(h / 2, depth)
@@ -243,7 +249,8 @@ def base():
     # each label sits clear of its opening: below the two big recesses, above the reed slot
     usb_bottom = usb_z - (USB_H + 2.0) / 2
     marks = [
-        ("USB", board_cx, -OUT_L / 2 + ENGRAVE, usb_bottom - 1.0 - MARK_SIZE / 2, FACE_NEG_Y),
+        ("USB-C", board_cx, -OUT_L / 2 + ENGRAVE, usb_bottom - 1.0 - MARK_SIZE / 2,
+         FACE_NEG_Y),
         ("ANT", ant_cx, OUT_L / 2 - ENGRAVE,
          ant_cz - ANT_WASHER_D / 2 - 1.0 - MARK_SIZE / 2, FACE_POS_Y),
         ("REED", term_cx - 3.0, OUT_L / 2 - ENGRAVE,
@@ -284,6 +291,8 @@ def lid():
         p -= Pos(led_x, led_y, LID_T / 2) * Box(LED_WIN_W, LED_WIN_L, LID_T + 2)
     p -= Pos(0, 8.0, LID_T - ENGRAVE) * FACE_UP * engrave(
         "LoRa", LOGO_SIZE, ENGRAVE * 2, bold=False)
+    p -= Pos(led_x - LED_WIN_W / 2 - 2.0 - 5.5, led_y, LID_T - ENGRAVE) * FACE_UP * engrave(
+        "LED", MARK_SIZE, ENGRAVE * 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         # counterbore from the top: the head drops in level with the lid
@@ -361,7 +370,13 @@ def check():
         ("logo thick enough to print", LOGO_SIZE * THIN_STEM - NOZZLE, 0.05),
         ("thinnest printed wall is two lines wide", min(WALL, DIVIDER, 2.0) - 2 * NOZZLE, 0.4),
         ("REED label clear of the washer seat",
-         (ant_cx - ANT_WASHER_D / 2) - ((term_cx - 3.0) + 3.6 * MARK_SIZE / 2), 0.4),
+         (ant_cx - ANT_WASHER_D / 2)
+         - ((term_cx - 3.0) + text_width("REED", MARK_SIZE) / 2), 0.4),
+        ("LED label clear of its window and the lid edge",
+         (board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE) - LED_WIN_W / 2 - 2.0
+          - text_width("LED", MARK_SIZE)) - (-(OUT_W / 2 - R_SIDE)), 1.0),
+        ("USB-C label fits the end wall",
+         (OUT_W / 2 - R_SIDE) - (board_cx + text_width("USB-C", MARK_SIZE) / 2), 0.4),
         ("labels stay on the wall",
          min(usb_bottom_check - MARK_SIZE / 2 - 1.0,
              BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + MARK_SIZE)), 1.0),
