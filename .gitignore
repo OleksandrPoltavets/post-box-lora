@@ -5,3 +5,8 @@ build/
 .pio/
 .DS_Store
 docs/hardware/vendor/
+
+# Python bytecode: sender_case.py is imported by layout.py and verify_stl.py,
+# so running either leaves a .pyc behind. Two were tracked until 2026-09-21.
+__pycache__/
+*.pyc
