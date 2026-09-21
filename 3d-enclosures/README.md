@@ -3,7 +3,9 @@
 Case for the sender: Heltec Wireless Stick Lite V3 plus one tabbed 18650 cell.
 
 **Current design: `sender-case/` — our own, see its README.**
-`WPMesh2_*.stl` and the `.3mf` are the first attempt, printed 2026-09-19 and **rejected**: the
+`heltec-wireless-stick-light.3mf` is the Bambu Studio project it is sliced from, and it now
+holds the **rev 2** parts.
+`WPMesh2_*.stl` are the first attempt, printed 2026-09-19 and **rejected**: the
 model is built around three bought parts we do not have and do not need — a round waterproof
 USB-C panel socket, an SMA bulkhead with pigtail, and a 12 mm waterproof button. Without them
 the print has three open holes and nothing to mount in them. Kept for reference.
@@ -15,7 +17,7 @@ License: Creative Commons Attribution-ShareAlike. `WPMesh2_1.stl` and `WPMesh2_2
 
 ## Files
 
-- `heltec-wireless-stick-light.3mf` — Bambu Studio project: both parts on one plate, Bambu Lab A1 mini, 0.4 mm nozzle, eSUN PETG, "0.20mm Watertight PETG" profile (4 walls, 5 bottom / 6 top layers, 15% infill, no supports).
+- `heltec-wireless-stick-light.3mf` — Bambu Studio project for the **current** case: `sender-case/sender-case-base.stl` and `-lid.stl` on one plate, Bambu Lab A1 mini, 0.4 mm nozzle, eSUN PETG, "0.20mm Watertight PETG" profile (0.2 mm layers, 4 walls, 5 bottom / 6 top layers, 15% gyroid infill, **no supports**). Both parts sit with no rotation, because both STLs are exported print-side-down — do not flip the lid. Re-import the STLs after any change to `sender_case.py`.
 - `WPMesh2_1.stl` — base (47 × 89 × 21 mm). Holds the cell.
 - `WPMesh2_2.stl` — lid. Holds the board on clips.
 
