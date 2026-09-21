@@ -209,8 +209,8 @@ reed_label_cz = R_EDGE + 0.5 + MARK_SIZE / 2
 reed_label_cx = term_cx - 2.5
 # antenna pass-through: hard into the USB-end corner of the divider, beside the switch and
 # short of the rib that holds the cell off that corner
-# it starts AT the end wall: leaving a 0.5 mm sliver of divider in front of it would be a
-# fin standing on its own, and the cell-side button pocket is cut away there anyway
+# it starts flush with the USB end wall's inner face and goes no further: any earlier and it
+# eats the end wall, any later and it leaves a sliver of divider standing on its own
 ant_pass_cy = -INNER_L / 2 + ANT_PASS_L / 2
 # switch: upright on the cell-side wall, in the free corner at the USB end
 sw_cy = -INNER_L / 2 + SW_ROOM / 2
@@ -417,9 +417,9 @@ def base():
     # SMA at the service end, runs along the cell bay, through here, and under the board to its
     # socket, which is at the board's USB end. It is cut the divider's WHOLE height: nothing
     # bears on the divider there, so the wire drops in from above instead of being threaded.
-    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy - 1.0,
+    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy,
              FLOOR + (DIVIDER_H + 1.0) / 2) * Box(
-        DIVIDER + 0.4, ANT_PASS_L + 2.0, DIVIDER_H + 1.0)
+        DIVIDER + 0.4, ANT_PASS_L, DIVIDER_H + 1.0)
 
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
@@ -774,7 +774,7 @@ def check():
         ("antenna pass is open at the top of the divider",
          (FLOOR + DIVIDER_H + 1.0) - (FLOOR + DIVIDER_H), 0.4),
         ("divider stays well clear of the lid lip", (FLOOR + INNER_H - LIP_H) - (FLOOR + DIVIDER_H), 1.0),
-        ("antenna pass starts at the end wall",
+        ("antenna pass starts flush with the end wall, and does not cut into it",
          0.01 - abs((ant_pass_cy - ANT_PASS_L / 2) - (-INNER_L / 2)), 0.0),
         ("antenna pass clear of the cell's end rib",
          (cell_cy - CELL_L / 2 - 2.5) - (ant_pass_cy + ANT_PASS_L / 2), 0.4),

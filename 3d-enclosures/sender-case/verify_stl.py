@@ -114,6 +114,9 @@ passes = mesh.contains([[div_x, C.ant_pass_cy, C.FLOOR + 1.0],
 want("antenna pass is open through the divider", not bool(passes[0]))
 want("antenna pass is open to the top of the divider", not bool(passes[1]))
 want("antenna pass reaches the end wall, leaving no fin", not bool(passes[2]))
+# and it must not have eaten into that wall: probe the wall itself, beside the divider
+want("USB end wall is whole beside the antenna pass",
+     bool(mesh.contains([[div_x, -C.INNER_L / 2 - C.END_WALL / 2, C.FLOOR + 1.0]])[0]))
 want("divider is solid past the antenna pass", bool(passes[3]))
 want("divider is full height past the antenna pass", bool(passes[4]))
 
