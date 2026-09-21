@@ -38,7 +38,7 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
 - **Send `flap` only when `wakeup_cause == ext`.** A slammed door can brown out the ESP32; a plain boot must stay silent. The tabbed cell removes the spring-contact bounce, so the ~1000 µF reservoir capacitor is **dropped** (2026-09-20) — add it only if a slam ever produces a false `flap`.
 - **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
-- **Measure real deep-sleep current before install** (AXP-192), USB disconnected, after a first wake/sleep cycle. Published figures run 24 µA to ~870 µA. Arithmetic on 3350 mAh: 147 µA ≈ 2.3 years, 800 µA ≈ 5 months.
+- **Measure real deep-sleep current before install** (AXP-192), USB disconnected, after a first wake/sleep cycle. Published figures run 24 µA to ~870 µA. Arithmetic on 3350 mAh: 147 µA ≈ 2.3 years, 800 µA ≈ 5 months. Apply the known gotchas first — chiefly the SX1262 **cold** sleep (~0.6 µA versus ~600 µA warm): `docs/hardware/README.md` § "Deep-sleep gotchas".
 
 ## Open decisions
 - **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. ESPHome sends and receives fine (`sender.yaml`, bench 2026-09-18); the deciding number is the deep-sleep current from AXP-192. The receiver is ESPHome either way (AXP-193).

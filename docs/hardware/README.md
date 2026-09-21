@@ -43,6 +43,26 @@ Power rule from the datasheet: USB and the battery may be connected together. Ot
 - **Bench check result (2026-09-18): GPIO37 LOW = divider on, HIGH = mostly off.** With USB + cell (charging, ~4.14 V), both levels read the same (pin 0.84 V): HIGH does not switch off at that voltage. On the cell alone (4.0 V) with GPIO37 held HIGH, a multimeter on GPIO1 read 0.153 V against ~0.84 V when on, so ~1.5 µA still leaks through the 100 k leg. That is small next to the sleep budget; AXP-192 measures the real total.
 - Old-schematic `ADC_Ctrl` (GPIO37): **LOW = divider on.** The gate of the P-MOSFET is pulled up to 3V3 while the source sits at VBAT. With a full cell (4.2 V) that leaves V_GS ≈ −0.9 V, close to the AO3401 threshold. The divider may leak a few µA while "off". Suspect this first if the measured sleep current is high.
 
+## Deep-sleep gotchas — apply before measuring (AXP-192)
+
+Collected from Heltec's forum, the ESPHome docs and Espressif's sleep guide, 2026-09-21. **None of these is verified on our board yet** — they are the list of suspects to rule out before blaming the hardware, in rough order of how much current they cost.
+
+| Suspect | Cost | What to do |
+|---|---|---|
+| **SX1262 left in warm sleep** | **~600 µA** | ESPHome's `sx126x.set_mode_sleep` defaults to `cold: false` = warm sleep, ~600 µA; `cold: true` is ~0.6 µA. Cold sleep drops the radio config, which is free for us: deep sleep reboots the ESP32 and the component re-initialises the radio on wake. **Set `cold: true` before `deep_sleep.enter`.** On RadioLib the equivalent is `radio.sleep(false)`. This one figure spans most of the 24 µA … 870 µA range in the published reports. |
+| **UART TX pin left driving** | **~3 mA** | GPIO43 (TXD) and GPIO44 (RXD) leak into the CP2102. Heltec's own answer is `pinMode(43, ANALOG); pinMode(44, ANALOG);` before sleeping ([forum thread](http://community.heltec.cn/t/what-is-using-so-much-power-in-light-sleep-mode-wsl-v3/11866): 7.5 mA → 2.0 mA baseline). Measured in **light** sleep, so it may not apply to deep sleep — check it only if the number is bad. |
+| **LoRa SPI pins left driven** | unquantified | Heltec's factory sketch does `SPI.end()` then sets CS 8, CLK 9, MOSI 10, MISO 11, RST 12, BUSY 13, DIO1 14 to `ANALOG` (high-Z) after `Radio.Sleep()`. |
+| **Vext left on** | depends on load | GPIO36 LOW = Vext on. Drive it HIGH before sleeping. We hang nothing off Vext on the sender, so this should be nil — but it is one line. |
+| **Battery divider left on** | ~1.5 µA even when off | GPIO37 HIGH before sleep. Already measured, see the bullet above. Not worth chasing. |
+| **`ext0` keeps the RTC IO domain powered** | claimed "~2 mA", **doubt it** | Repeated on blogs; the Espressif figures are far lower and `ext1` also keeps a domain up. Our reed wake is `ext0` by decision. Do not change the design on a blog number — measure `ext0` against `ext1` only if the total is bad. |
+| **Internal pull-ups die with the RTC domain** | wrong readings, not current | If `RTC_PERIPH` is powered down, internal pull-ups stop. The reed pull-up must survive sleep: either keep the domain on, use `hold_during_sleep` (ESPHome `gpio`), or fit an external resistor. |
+
+Sequence to enter sleep, in this order: radio to **cold** sleep → Vext off (GPIO36 HIGH) → divider off (GPIO37 HIGH) → SPI released and its pins high-Z → UART pins high-Z → `deep_sleep`.
+
+Sanity check for the measured number: Heltec's own sales figure is "sleep current ≤ 800 µA", while the Stick Lite datasheet claims 15 µA. Treat both as marketing. The target that matters is ours: **under ~150 µA ≈ 2.3 years** on the 3350 mAh cell.
+
+Sources: [WSL V3 deep sleep current](http://community.heltec.cn/t/wireless-stick-lite-v3-deep-sleep-current/14179) · [light-sleep power thread](http://community.heltec.cn/t/what-is-using-so-much-power-in-light-sleep-mode-wsl-v3/11866) · [ESPHome `sx126x`](https://esphome.io/components/sx126x/) · [ESPHome `deep_sleep`](https://esphome.io/components/deep_sleep/) · [ESP-IDF sleep modes](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/sleep_modes.html)
+
 ## Receiver — Wi-Fi LoRa 32 V3.2
 
 Ours is V3.2 — use the right-hand column. Use `WiFi_LoRa_32_V3.2_Schematic_Diagram.pdf`. The revisions differ like this:
