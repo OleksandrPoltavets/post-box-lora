@@ -93,9 +93,11 @@ ANT_STIFF = 15.0                              # the pigtail's first 15 mm will n
 ANT_RUN = ANT_BODY_L + ANT_STIFF              # so this much must be straight; the rest of the
                                               # 98 mm tail bends where it likes
 SW_ROOM = 9.0                                 # corner kept free at the USB end for the switch
-ANT_PASS_L, ANT_PASS_H = 6.0, 4.0             # hole through the divider beside the switch, for
-                                              # the antenna pigtail. Big enough for the coax and
-                                              # its U.FL plug (2.6 mm across) to pass by hand
+ANT_PASS_L = 6.0                              # notch through the divider beside the switch, for
+                                              # the antenna pigtail. It runs the divider's whole
+                                              # height — open at the top, so the wire drops in
+                                              # instead of being threaded. Nothing sits on the
+                                              # divider: the lid lip is 5.5 mm above it
 
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 3.0            # the lid is thicker so the screw heads sink flush
@@ -104,6 +106,8 @@ END_WALL = 5.5                                # only as thick as the lid screws 
 BOARD_BAY_W = BOARD_W + GAP                   # the PCB only: the buttons get their own pockets
 DIVIDER = BTN_POCKET_D + 0.8                  # the cell-side button pocket is cut into it,
                                               # so it has to keep two printed lines behind
+DIVIDER_H = 12.0                              # tall enough to keep the cell out of the board
+                                              # bay; wires cross over its top
 BAY_W = CELL_D + GAP
 INNER_W = BAY_W + DIVIDER + BOARD_BAY_W
 CAP_ROOM = (CAP_D + 3.0) if CAP_D else 0.0
@@ -310,7 +314,8 @@ def base():
     p -= Pos(0, 0, FLOOR + INNER_H / 2) * Box(INNER_W, INNER_L, INNER_H)
 
     # divider between cell and board; wires pass over it
-    p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, 0, FLOOR + 6) * Box(DIVIDER, INNER_L, 12)
+    p += Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, 0, FLOOR + DIVIDER_H / 2) * Box(
+        DIVIDER, INNER_L, DIVIDER_H)
 
     # Board seat: one solid ledge per side, running from under the board's flat pad strip out
     # to the bay wall, with a taller lip on its outer end that locates the PCB sideways. Made
@@ -403,12 +408,12 @@ def base():
     for sy, face in ((1, OUT_L / 2), (-1, INNER_L / 2)):
         p -= Pos(ant_cx, face - sy * ANT_WASHER_T / 2, ant_cz) * Rot(90, 0, 0) * Cylinder(
             ANT_WASHER_D / 2, ANT_WASHER_T)
-    # pass-through in the divider beside the switch, at the USB end. The antenna pigtail comes
-    # off the SMA at the service end, runs along the cell bay, through here, and under the board
-    # to its socket, which is at the board's USB end. It sits below the board, and stops
-    # ANT_PASS_CLEAR short of the button pocket cut into the same divider from the other side.
-    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy, FLOOR + ANT_PASS_H / 2) * Box(
-        DIVIDER + 0.4, ANT_PASS_L, ANT_PASS_H)
+    # notch in the divider beside the switch, at the USB end. The antenna pigtail comes off the
+    # SMA at the service end, runs along the cell bay, through here, and under the board to its
+    # socket, which is at the board's USB end. It is cut the divider's WHOLE height: nothing
+    # bears on the divider there, so the wire drops in from above instead of being threaded.
+    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy, FLOOR + (DIVIDER_H + 1.0) / 2) * Box(
+        DIVIDER + 0.4, ANT_PASS_L, DIVIDER_H + 1.0)
 
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
@@ -759,10 +764,10 @@ def check():
         ("wall left outside the battery relief", END_WALL - BOARD_SINK, 3.0),
 
         # antenna pass-through in the divider
-        ("antenna pass takes the coax plug", min(ANT_PASS_L, ANT_PASS_H) - 2.6, 1.0),
-        ("antenna pass stays under the board", (FLOOR + BOARD_POST_H) - (FLOOR + ANT_PASS_H), 1.0),
-        ("divider left between the pass and the button pocket",
-         btn_z0 - (FLOOR + ANT_PASS_H), 3 * NOZZLE),
+        ("antenna pass takes the coax plug", ANT_PASS_L - 2.6, 1.0),
+        ("antenna pass is open at the top of the divider",
+         (FLOOR + DIVIDER_H + 1.0) - (FLOOR + DIVIDER_H), 0.4),
+        ("divider stays well clear of the lid lip", (FLOOR + INNER_H - LIP_H) - (FLOOR + DIVIDER_H), 1.0),
         ("antenna pass beside the switch, inside the bay",
          (ant_pass_cy - ANT_PASS_L / 2) - (-INNER_L / 2), 0.4),
         ("antenna pass clear of the cell's end rib",

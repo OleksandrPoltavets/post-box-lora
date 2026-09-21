@@ -46,11 +46,11 @@ re-run — do not edit the STLs.
   **underside**, close enough to the USB end that it reaches into the sink pocket. The pocket
   floor is therefore taken down to `BAT_RELIEF_FLOOR` = 0.8 mm above the case floor, over the
   width of the PCB. Nothing bears on it, and the outer 3.5 mm of end wall is untouched.
-- **A 6 x 4 mm hole goes through the divider beside the switch**, at the USB end, below the
-  board. The antenna pigtail comes off the SMA at the service end, runs down the cell bay,
-  through this hole and under the board to the board's own antenna socket, which is at the USB
-  end. It stops 1.2 mm short of the button pocket cut into the same divider from the other
-  side, so the divider is whole between the two.
+- **A 6 mm notch is cut through the divider beside the switch**, at the USB end, running the
+  divider's whole 12 mm height. The antenna pigtail comes off the SMA at the service end, runs
+  down the cell bay, through this notch and under the board to the board's own antenna socket,
+  which is at the USB end. Open at the top, so the wire drops in instead of being threaded —
+  nothing bears on the divider there, and the lid lip clears its top by 5.5 mm.
 - Board sits on **two 5.5 mm shelves**, one each side, running from under its flat pad strip out
   to the bay wall. They are one piece joined to the wall, not a thin rail with a separate rib beside it: the slicer then prints a shelf instead
   of four islands split by 0.4 mm slots. They touch the board only over the outer 1.9 mm — the

@@ -105,13 +105,15 @@ want("wall beside the battery relief is solid", bool(sink[3]))
 
 # the antenna pigtail passes through the divider beside the switch
 div_x = C.cell_cx + C.BAY_W / 2 + C.DIVIDER / 2
-passes = mesh.contains([[div_x, C.ant_pass_cy, C.FLOOR + C.ANT_PASS_H / 2],
-                        [div_x, C.ant_pass_cy, C.FLOOR + C.ANT_PASS_H + 0.6],
+passes = mesh.contains([[div_x, C.ant_pass_cy, C.FLOOR + 1.0],
+                        [div_x, C.ant_pass_cy, C.FLOOR + C.DIVIDER_H - 0.5],
+                        [div_x, C.ant_pass_cy + C.ANT_PASS_L / 2 + 2.0, C.FLOOR + 1.0],
                         [div_x, C.ant_pass_cy + C.ANT_PASS_L / 2 + 2.0,
-                         C.FLOOR + C.ANT_PASS_H / 2]])
+                         C.FLOOR + C.DIVIDER_H - 0.5]])
 want("antenna pass is open through the divider", not bool(passes[0]))
-want("divider is solid above the antenna pass", bool(passes[1]))
+want("antenna pass is open to the top of the divider", not bool(passes[1]))
 want("divider is solid past the antenna pass", bool(passes[2]))
+want("divider is full height past the antenna pass", bool(passes[3]))
 
 # the board name stands proud of the bay floor instead of being cut into it
 name = mesh.contains([[C.board_cx, C.board_cy, C.FLOOR - 0.3]])
