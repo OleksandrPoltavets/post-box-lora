@@ -42,9 +42,12 @@ BTN_SPAN = 25.0                               # RST and USER, tip to tip across 
                                               # measured 2026-09-21
 BTN_BODY_L, BTN_BODY_H = 4.5, 2.0             # one button's body, measured the same day
 BTN_OUT = (BTN_SPAN - BOARD_W) / 2            # so this much of it stands past each long edge
-BTN_POCKET_END = 16.0                         # the pocket runs from the cavity wall to here,
-                                              # measured off the board's USB end. Long enough
-                                              # that the buttons' exact place does not matter
+BTN_POCKET_END = 9.0                          # the pocket runs from the cavity wall to here,
+                                              # measured off the board's USB end. It was 16 mm,
+                                              # long enough that the buttons' place did not
+                                              # matter. The print showed both buttons sit well
+                                              # inside the first 9 mm, so 7 mm of bay wall and
+                                              # divider goes back in
 BTN_POCKET_H = 5.0                            # and only this tall, starting just under the
                                               # PCB. It used to run to the rim, which left the
                                               # lid only 0.8 mm to sit on over 14 mm of wall.
@@ -206,7 +209,9 @@ reed_label_cz = R_EDGE + 0.5 + MARK_SIZE / 2
 reed_label_cx = term_cx - 2.5
 # antenna pass-through: hard into the USB-end corner of the divider, beside the switch and
 # short of the rib that holds the cell off that corner
-ant_pass_cy = -INNER_L / 2 + 0.5 + ANT_PASS_L / 2
+# it starts AT the end wall: leaving a 0.5 mm sliver of divider in front of it would be a
+# fin standing on its own, and the cell-side button pocket is cut away there anyway
+ant_pass_cy = -INNER_L / 2 + ANT_PASS_L / 2
 # switch: upright on the cell-side wall, in the free corner at the USB end
 sw_cy = -INNER_L / 2 + SW_ROOM / 2
 sw_z0 = FLOOR + 0.5                           # switch body runs upward from here
@@ -412,8 +417,9 @@ def base():
     # SMA at the service end, runs along the cell bay, through here, and under the board to its
     # socket, which is at the board's USB end. It is cut the divider's WHOLE height: nothing
     # bears on the divider there, so the wire drops in from above instead of being threaded.
-    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy, FLOOR + (DIVIDER_H + 1.0) / 2) * Box(
-        DIVIDER + 0.4, ANT_PASS_L, DIVIDER_H + 1.0)
+    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy - 1.0,
+             FLOOR + (DIVIDER_H + 1.0) / 2) * Box(
+        DIVIDER + 0.4, ANT_PASS_L + 2.0, DIVIDER_H + 1.0)
 
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
@@ -676,10 +682,10 @@ def check():
          (INNER_H - BOARD_POST_H) - BTN_SPAN * math.sin(math.radians(btn_roll + 8.0)), 1.0),
         ("wall left behind the button pocket", WALL - BTN_POCKET_D, 2 * NOZZLE),
         ("divider left behind the button pocket", DIVIDER - BTN_POCKET_D, 2 * NOZZLE),
-        # the pocket runs from the cavity wall inward, so a button anywhere along the first
-        # BTN_POCKET_END mm is covered whatever its exact place
-        ("button pocket covers the busy end of the board",
-         (btn_y1 - btn_y0) - BTN_BODY_L, 6.0),
+        # the pocket runs from the cavity wall inward and is now cut to what the printed
+        # board actually needs, not to a generous guess: room for a button body and slack
+        ("button pocket covers both buttons",
+         (btn_y1 - btn_y0) - BTN_BODY_L, 2.0),
         ("button pocket meets the sink pocket", 0.01 - abs(btn_y0 - BOARD_SINK), 0.0),
         ("sink pocket takes the board over its buttons", SINK_W - BTN_SPAN, 0.4),
         ("wall left outside the widened sink pocket",
@@ -768,8 +774,8 @@ def check():
         ("antenna pass is open at the top of the divider",
          (FLOOR + DIVIDER_H + 1.0) - (FLOOR + DIVIDER_H), 0.4),
         ("divider stays well clear of the lid lip", (FLOOR + INNER_H - LIP_H) - (FLOOR + DIVIDER_H), 1.0),
-        ("antenna pass beside the switch, inside the bay",
-         (ant_pass_cy - ANT_PASS_L / 2) - (-INNER_L / 2), 0.4),
+        ("antenna pass starts at the end wall",
+         0.01 - abs((ant_pass_cy - ANT_PASS_L / 2) - (-INNER_L / 2)), 0.0),
         ("antenna pass clear of the cell's end rib",
          (cell_cy - CELL_L / 2 - 2.5) - (ant_pass_cy + ANT_PASS_L / 2), 0.4),
     ]

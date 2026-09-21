@@ -105,15 +105,17 @@ want("wall beside the battery relief is solid", bool(sink[3]))
 
 # the antenna pigtail passes through the divider beside the switch
 div_x = C.cell_cx + C.BAY_W / 2 + C.DIVIDER / 2
+past_y = C.ant_pass_cy + C.ANT_PASS_L / 2 + 1.5
 passes = mesh.contains([[div_x, C.ant_pass_cy, C.FLOOR + 1.0],
                         [div_x, C.ant_pass_cy, C.FLOOR + C.DIVIDER_H - 0.5],
-                        [div_x, C.ant_pass_cy + C.ANT_PASS_L / 2 + 2.0, C.FLOOR + 1.0],
-                        [div_x, C.ant_pass_cy + C.ANT_PASS_L / 2 + 2.0,
-                         C.FLOOR + C.DIVIDER_H - 0.5]])
+                        [div_x, -C.INNER_L / 2 + 0.3, C.FLOOR + 1.0],
+                        [div_x, past_y, C.FLOOR + 1.0],
+                        [div_x, past_y, C.FLOOR + C.DIVIDER_H - 0.5]])
 want("antenna pass is open through the divider", not bool(passes[0]))
 want("antenna pass is open to the top of the divider", not bool(passes[1]))
-want("divider is solid past the antenna pass", bool(passes[2]))
-want("divider is full height past the antenna pass", bool(passes[3]))
+want("antenna pass reaches the end wall, leaving no fin", not bool(passes[2]))
+want("divider is solid past the antenna pass", bool(passes[3]))
+want("divider is full height past the antenna pass", bool(passes[4]))
 
 # the board name stands proud of the bay floor instead of being cut into it
 name = mesh.contains([[C.board_cx, C.board_cy, C.FLOOR - 0.3]])
@@ -153,12 +155,14 @@ for i, n in enumerate(names):
 roof_y = C.board_cy - C.BOARD_L / 2 + (C.btn_y0 + C.btn_y1) / 2
 xin = C.board_cx - (C.BOARD_BAY_W / 2 + C.BTN_POCKET_D / 2)
 xout = C.board_cx + (C.BOARD_BAY_W / 2 + C.BTN_POCKET_D / 2)
-roof = mesh.contains([[xin, roof_y, C.btn_z1 + 1.0],
-                      [xin, roof_y, C.FLOOR + 12.0 - 0.5],
+# past the antenna notch, that is — the notch takes the whole divider out over its own 6 mm
+div_y = max(roof_y, C.ant_pass_cy + C.ANT_PASS_L / 2 + 1.5)
+roof = mesh.contains([[xin, div_y, C.btn_z1 + 1.0],
+                      [xin, div_y, C.FLOOR + C.DIVIDER_H - 0.5],
                       [xout, roof_y, C.btn_z1 + 1.0],
                       [xout, roof_y, C.FLOOR + C.INNER_H - 1.0]])
-want("cell-side pocket has a roof over it", bool(roof[0]))
-want("divider is whole up to its top", bool(roof[1]))
+want("cell-side pocket has a roof over it, past the notch", bool(roof[0]))
+want("divider is whole up to its top, past the notch", bool(roof[1]))
 want("outer pocket has a roof over it", bool(roof[2]))
 want("outer wall is whole at the rim, so the lid still seats", bool(roof[3]))
 

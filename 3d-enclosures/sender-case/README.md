@@ -27,7 +27,8 @@ re-run — do not edit the STLs.
   is 1.6 mm deep and **5 mm tall**, starting just under the PCB, so 0.8 mm of wall is left
   behind it — two printed lines — and it stops 7 mm below the lid lip, leaving the rim whole
   for the lid to sit on. **It is not aimed at the buttons**: it runs from the cavity wall to `BTN_POCKET_END` = 16 mm along the board, so
-  wherever the two buttons sit in that stretch they are covered and nobody has to measure them.
+  wherever the two buttons sit in that stretch they are covered. It was 16 mm; the print showed
+  both buttons sit well inside the first 9 mm, so 7 mm of bay wall and divider went back in.
   The stretch nearer than 2 mm is inside the sink pocket, which is widened to `BTN_SPAN + 0.6`
   for exactly that reason.
 - Board is trapped: the USB end wall at one end, the **end stop** at the other, two side ribs,
@@ -46,8 +47,8 @@ re-run — do not edit the STLs.
   **underside**, close enough to the USB end that it reaches into the sink pocket. The pocket
   floor is therefore taken down to `BAT_RELIEF_FLOOR` = 0.8 mm above the case floor, over the
   width of the PCB. Nothing bears on it, and the outer 3.5 mm of end wall is untouched.
-- **A 6 mm notch is cut through the divider beside the switch**, at the USB end, running the
-  divider's whole 12 mm height. The antenna pigtail comes off the SMA at the service end, runs
+- **A 6 mm notch is cut through the divider beside the switch**, starting at the USB end wall
+  and running the divider's whole 12 mm height. The antenna pigtail comes off the SMA at the service end, runs
   down the cell bay, through this notch and under the board to the board's own antenna socket,
   which is at the USB end. Open at the top, so the wire drops in instead of being threaded —
   nothing bears on the divider there, and the lid lip clears its top by 5.5 mm.
