@@ -32,10 +32,17 @@ ax.add_patch(Rectangle((-C.INNER_W / 2, -C.INNER_L / 2), C.INNER_W, C.INNER_L,
 rect(C.cell_cx, C.cell_cy, C.CELL_D, C.CELL_L, "18650\ntabbed\n66.5 mm", "#ffd9b3")
 rect(C.cell_cx + C.BAY_W / 2 + C.DIVIDER / 2, 0, C.DIVIDER, C.INNER_L, "", "#cccccc")
 rect(C.board_cx, C.board_cy, C.BOARD_W, C.BOARD_L,
-     "Heltec Stick Lite V3\n58.1 x 22.6 x 8.2", "#b3d9ff")
-term_cy = C.INNER_L / 2 - C.TERM_W / 2 - 0.6
-rect(C.term_cx, term_cy, C.TERM_L, C.TERM_W, "KF301\npins snipped", "#b3ffcc")
+     f"Heltec Stick Lite V3\n{C.BOARD_L} x {C.BOARD_W} x {C.BOARD_H}", "#b3d9ff")
+rect(C.stop_x0 + (C.stop_x1 - C.stop_x0) / 2, C.stop_face + 1.0,
+     C.stop_x1 - C.stop_x0, 2.0, "end stop", "#d9b3ff")
+rect(C.term_cx, C.term_cy, C.TERM_L, C.TERM_W, "KF301\npins snipped", "#b3ffcc")
 rect(-C.INNER_W / 2 + C.SW_D / 2, C.sw_cy, C.SW_D, C.SW_H, "switch", "#ffb3b3")
+for sx in (-1, 1):
+    rect(C.board_cx + sx * (C.BOARD_BAY_W / 2 + C.BTN_POCKET_D / 2),
+         C.board_cy - C.BOARD_L / 2 + (C.btn_y0 + C.btn_y1) / 2,
+         C.BTN_POCKET_D, C.btn_y1 - C.btn_y0, "", "#ffffff")
+ax.text(C.board_cx + C.BOARD_BAY_W / 2 + 3, C.board_cy - C.BOARD_L / 2 + (C.btn_y0 + C.btn_y1) / 2,
+        "button\npockets", fontsize=8, va="center")
 
 # openings
 ax.add_patch(FancyBboxPatch((C.term_cx - (C.REED_SLOT_W - C.REED_SLOT_H) / 2,
@@ -43,11 +50,11 @@ ax.add_patch(FancyBboxPatch((C.term_cx - (C.REED_SLOT_W - C.REED_SLOT_H) / 2,
                             C.REED_SLOT_W - C.REED_SLOT_H, C.REED_SLOT_H,
                             boxstyle=f"round,pad={C.REED_SLOT_H / 2}", facecolor="white",
                             edgecolor="red", lw=1.5, zorder=3))
-ax.text(C.term_cx - 6, C.OUT_L / 2 + 2.5, "reed slot 7 x 4", fontsize=8, color="red", ha="right")
+ax.text(C.term_cx - 6, C.OUT_L / 2 + 2.5, f"reed slot {C.REED_SLOT_W:.0f} x {C.REED_SLOT_H:.1f}", fontsize=8, color="red", ha="right")
 ax.text(-C.OUT_W / 2 - 1, C.sw_cy - 5, "switch lever\n(vertical slot)", fontsize=8,
         color="red", ha="center")
 rect(C.board_cx, -C.OUT_L / 2, C.USB_W, 3.0, "", "#ffffff")
-ax.text(C.board_cx, -C.OUT_L / 2 - 3.5, "USB-C 13 x 7.5", fontsize=8, ha="center", color="red")
+ax.text(C.board_cx, -C.OUT_L / 2 - 3.5, f"USB-C {C.USB_W:.0f} x {C.USB_H:.1f}", fontsize=8, ha="center", color="red")
 led_x = C.board_cx + C.LED_SIDE * (C.BOARD_W / 2 - C.LED_FROM_EDGE)
 led_y = C.board_cy - C.BOARD_L / 2 + C.LED_FROM_USB
 ax.add_patch(Rectangle((led_x - C.LED_WIN_W / 2, led_y - C.LED_WIN_L / 2),

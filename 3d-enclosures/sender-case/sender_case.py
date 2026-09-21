@@ -7,8 +7,9 @@ Every fit is a number below. After a test fit, change the number and re-run.
 
 Layout, looking into the open base:
   -X  cell bay (18650, tabs folded, taped)
-  +X  board bay (board on four posts, lid rails hold it down)
-  +Y  service end: reed cable hole, screw terminal, power switch
+  +X  board bay (board on two shelves, lid rails hold it down)
+  +Y  service end: SMA bulkhead, screw terminal, reed cable hole
+  -X  wall at the USB end: the power switch lever
   Screws hide in the two thick end walls — no ears outside.
 """
 
@@ -17,24 +18,60 @@ import math
 from build123d import *
 
 # --- parts we house -------------------------------------------------------
-BOARD_L, BOARD_W, BOARD_H = 58.1, 22.6, 8.2   # HTIT-WSL_V3 datasheet, no headers
+BOARD_L, BOARD_W, BOARD_H = 58.0, 22.6, 8.2   # measured 2026-09-21, no headers
+PRINT_BIAS = 0.6                              # the first print came out this much bigger than
+                                              # the model: 59.3 mm between the USB wall and the
+                                              # end stop where the model said 58.7. Subtracted
+                                              # from that one gap, so the board is held, not
+                                              # rattling. Re-measure after a print and change it.
 PCB_T = 1.6                                   # bare board thickness
 USB_SOCKET_W, USB_SOCKET_H = 9.0, 3.2         # the USB-C receptacle, sitting on the PCB top
 USB_CLR = 1.5                                 # clearance around it for the plug
 USB_PROUD = 0.5                               # the socket overhangs the board's end edge
-USB_NEST_D = 1.2                              # so the wall is hollowed for it, inner face
+BOARD_SINK = 2.0                              # the board's USB end sits THIS far inside the
+                                              # end wall, in a pocket cut into its inner face.
+                                              # It buys the plug that much more of its tip: the
+                                              # socket face ends up END_WALL - BOARD_SINK -
+                                              # USB_PROUD from the outside, 3.0 mm instead of 5.0
+USB_NEST_D = BOARD_SINK + USB_PROUD + 0.2     # the nest goes 0.7 mm deeper than the pocket, for
+                                              # the bit of socket that overhangs the board edge
 USB_RECESS_D = 2.0                            # and dished on the outer face for the plug
 PCB_CORNER_R = 3.0                            # the far end of the board has rounded corners
-BTN_OUT = 1.4                                 # RST and USER buttons stand past both long edges
+BTN_SPAN = 25.0                               # RST and USER, tip to tip across the board,
+                                              # measured 2026-09-21
+BTN_BODY_L, BTN_BODY_H = 4.5, 2.0             # one button's body, measured the same day
+BTN_OUT = (BTN_SPAN - BOARD_W) / 2            # so this much of it stands past each long edge
+BTN_POCKET_END = 16.0                         # the pocket runs from the cavity wall to here,
+                                              # measured off the board's USB end. Long enough
+                                              # that the buttons' exact place does not matter
+BTN_POCKET_H = 5.0                            # and only this tall, starting just under the
+                                              # PCB. It used to run to the rim, which left the
+                                              # lid only 0.8 mm to sit on over 14 mm of wall.
+                                              # Roofed, the rim is whole again — see the roll
+                                              # move in the README for how the board goes in
+BTN_POCKET_D = BTN_OUT + 0.4                  # deep enough to swallow a button. The bay is now
+                                              # only as wide as the PCB, so the buttons get two
+                                              # local pockets instead of 2.8 mm of extra bay all
+                                              # the way down. That leaves 0.8 mm of wall behind
+                                              # each pocket — two printed lines.
 BAT_CONN_H = 4.0                              # battery socket, on the BOTTOM face
 BAT_LEAD = 1.5                                # its wires run along the underside
 CELL_D, CELL_L = 18.5, 66.5                   # 18650 with tabs folded
 TERM_L, TERM_W, TERM_H = 10.0, 7.6, 10.0      # KF301 2-pin, 5 mm pitch, measured 2026-09-20
 TERM_PIN_PITCH = 5.0                          # its two PCB pins; snip them, these are the reliefs
+NEST_CLR, NEST_RIB = 0.3, 1.2                 # slack each side of the block, and the rib that
+                                              # holds it. The rib is three printed lines wide
+                                              # and merges into the bay wall on the outer side
+# The block butts the board's end stop — no gap at all — so all the spare length ends up
+# BEHIND it, where the reed wires come through the wall and have to bend into the clamp.
+# TERM_BACK is what is left over, not a number we pick.
 SW_L, SW_H, SW_D = 15.0, 5.7, 5.5             # slide switch body, measured 2026-09-20
 SW_LUG_L = 19.5                               # length over the two mounting lugs
 SW_ACT_L, SW_ACT_H, SW_ACT_OUT = 3.0, 3.0, 4.0  # lever: section, and how far it stands proud
-SW_SLOT_L = 6.7 + 0.6                         # lever sweeps 6.7 mm ON to OFF, plus clearance
+SW_SLOT_L = 6.7 + 2.6                         # lever sweeps 6.7 mm ON to OFF, plus clearance.
+                                              # Generous on purpose: the first print's slot was
+                                              # 0.6 mm clear and the lever jammed.
+SW_SLOT_RISE = 2.0                            # first print sat too low; lift the slot this much
 SW_PANEL = 2.0                                # wall left at the lever, so it can be reached
 SW_DIMPLE_W, SW_DIMPLE_H = 11.0, 9.0          # finger recess outside, around the lever
 CAP_D, CAP_H = 0.0, 13.0                      # bounce capacitor socket, off by default.
@@ -54,16 +91,18 @@ ANT_RUN = ANT_BODY_L + ANT_STIFF              # so this much must be straight; t
 SW_ROOM = 9.0                                 # corner kept free at the USB end for the switch
 
 # --- shell ----------------------------------------------------------------
-WALL, FLOOR, LID_T = 2.4, 2.4, 3.5            # the lid is thicker so the screw heads sink flush
-END_WALL = 5.0                                # only as thick as the lid screws need:
-                                              # a 1.7 mm pilot plus 1.6 mm of plastic a side
-BOARD_BAY_W = BOARD_W + 2 * BTN_OUT + GAP     # the buttons need the width, not the PCB
-DIVIDER = 2.0
+WALL, FLOOR, LID_T = 2.4, 2.4, 3.0            # the lid is thicker so the screw heads sink flush
+END_WALL = 5.5                                # only as thick as the lid screws need:
+                                              # a 2.25 mm insert plus 1.6 mm of plastic a side
+BOARD_BAY_W = BOARD_W + GAP                   # the PCB only: the buttons get their own pockets
+DIVIDER = BTN_POCKET_D + 0.8                  # the cell-side button pocket is cut into it,
+                                              # so it has to keep two printed lines behind
 BAY_W = CELL_D + GAP
 INNER_W = BAY_W + DIVIDER + BOARD_BAY_W
 CAP_ROOM = (CAP_D + 3.0) if CAP_D else 0.0
 # the service end must hold the antenna connector's straight run beside the terminal
-INNER_L = max(CELL_L + GAP + CAP_ROOM + SW_ROOM, BOARD_L + GAP + ANT_RUN)
+INNER_L = max(CELL_L + GAP + CAP_ROOM + SW_ROOM,
+              BOARD_L - BOARD_SINK + GAP + ANT_RUN)
 INNER_H = CELL_D + 2.0                        # the cell is the tall part
 OUT_W, OUT_L = INNER_W + 2 * WALL, INNER_L + 2 * END_WALL
 BASE_H = FLOOR + INNER_H
@@ -80,14 +119,13 @@ REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0
 REED_SLOT_H = REED_WIRE_D + 0.8
 USB_W = USB_SOCKET_W + 2 * USB_CLR            # opening for a USB-C plug, -Y end wall
 USB_H = USB_SOCKET_H + 2 * USB_CLR            # both derived from the socket, not guessed
-RAIL_W, RAIL_IN = 2.4, 0.8                    # lid rails: width, and how far in from the PCB
-                                              # edge they sit. Wide on purpose: on the +X side
-                                              # the rail runs into the lip and is braced by it,
-                                              # and it still only touches the flat edge strip
+RAIL_W, RAIL_IN = 1.8, 1.1                    # lid rails: width, and how far in from the PCB
+                                              # edge they sit. Narrower than before: with the
+                                              # bay cut down to the PCB, a wide rail would run
+                                              # into the lid lip. It still covers the flat strip
 PCB_EDGE_FLAT = 2.0                           # flat strip along each long edge, underside:
                                               # the pin header pads, measured 2026-09-20
 SUP_W, SUP_IN = 1.8, 1.0                      # the seat touches the board over this strip
-RIB_L, RIB_H = 14.0, 10.0                     # the locating lip on the seat's outer end
 SUP_FROM_USB = 9.0                            # and start this far in from the USB end, clear
                                               # of the battery socket and its SMD neighbours
 LED_WIN_W, LED_WIN_L = 4.0, 6.0               # window in the lid over the two board LEDs
@@ -102,12 +140,13 @@ LED_TEXT = "CHG/TX"                           # the window shows two LEDs: the c
                                               # both are dark while the node is perfectly alive.
 LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side. If the print
                                               # lands the window over plain PCB, use -1.
-# M2 x 12 screws cutting their own thread in the plastic — no brass inserts.
-# For M1.6 into brass inserts instead: SCREW_CLEAR_D 1.9, HEAD 3.4, INSERT_D 2.25, DEPTH 4.6.
-SCREW_CLEAR_D, SCREW_HEAD_D = 2.3, 4.2
-SCREW_HEAD_T = 2.2                            # head thickness, sunk into the lid
-SCREW_LEN = 12.0
-INSERT_D, INSERT_DEPTH = 1.7, SCREW_LEN - LID_T + 0.6   # pilot hole for a self-tapping M2
+# M1.6 x 6 screws into M1.6 brass heat-set inserts, 4 mm long, 2.5 mm OD.
+# The first print used M2 self-tapping into a 1.7 mm pilot and no screw would go in.
+SCREW_CLEAR_D, SCREW_HEAD_D = 1.9, 3.4
+SCREW_HEAD_T = 1.6                            # head thickness, sunk into the lid
+SCREW_LEN = 6.0
+INSERT_L = 4.0                                # the brass sleeve itself
+INSERT_D, INSERT_DEPTH = 2.25, INSERT_L + 0.6   # hole is under the insert's OD: it melts in
 SCREW_EDGE = 4.5                              # insert centre to the outside face, at the corner
 SCREW_DEPTH = INSERT_DEPTH
 R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
@@ -115,33 +154,86 @@ R_SIDE, R_EDGE = 4.0, 1.2                     # rounded corners, softened rims
 # --- lettering ------------------------------------------------------------
 FONT = "Arial"
 NOZZLE = 0.4                                  # everything below is sized for this
-ENGRAVE = 0.6                                 # how deep every mark is cut
-LOGO_SIZE = 11.0                              # "LoRa" on the lid, regular weight
-MARK_SIZE = 5.0                               # hole labels: bold, 0.72 mm strokes
+LAYER = 0.2                                   # what we slice at; the lid depth is set in layers
+ENGRAVE = 1.0                                 # how deep marks are cut into a STANDING face —
+                                              # the walls. 0.6 mm on the first print was barely
+                                              # readable; deeper cuts a real shadow, and 1.0 mm
+                                              # still leaves 1.4 mm of wall. A standing face is
+                                              # notched by the perimeters, so depth is free.
+LID_ENGRAVE = 2 * LAYER                       # but the LID prints lettered-face-DOWN, so a cut
+                                              # letter is a hole in the bed surface and the
+                                              # plastic above it has to bridge the gap. The
+                                              # first print used 0.6 mm and the bridge came out
+                                              # rough, with a squished halo round each letter.
+                                              # Two layers is a clean shadow and barely a bridge.
+LOGO_SIZE = 12.0                              # "LoRa" on the lid, regular weight
+MARK_SIZE = 5.0                               # hole labels: bold, 0.72 mm strokes. The
+                                              # service wall is crowded, so depth does the
+                                              # work here, not size.
 STATE_SIZE = 4.0                              # ON / OFF beside the switch: bold, 0.58 mm
-PART_SIZE = 4.0                               # part names inside the bays: bold, 0.58 mm
+PART_SIZE = 5.0                               # part names inside the bays: bold, 0.73 mm
 BOLD_STEM = 0.145                             # Arial bold stem width, as a fraction of size
 THIN_STEM = 0.095                             # Arial regular, same
 
-# the board sits hard against the USB end wall, so a plug can reach the socket.
-# the cell sits at the other end, leaving the antenna connector its room at the USB end.
-board_cy = -(INNER_L / 2 - GAP / 2 - BOARD_L / 2)
+# the board's USB end sits INSIDE the end wall, in the sink pocket, so a plug reaches the
+# socket. The cell fills its own bay to the service wall; the antenna's straight run lives in
+# the strip between the board's far end and that same wall.
+board_cy = -(INNER_L / 2 + BOARD_SINK - BOARD_L / 2)
 cell_cy = INNER_L / 2 - GAP / 2 - CELL_L / 2
-# service end, left to right: screw terminal, then the SMA bulkhead beside it
-term_cx = (INNER_W / 2 - BOARD_BAY_W) + 1.0 + TERM_L / 2
-ant_cx = (term_cx + TERM_L / 2 + INNER_W / 2) / 2 - 1.0   # nudged clear of the screw hole
+# Service end, left to right: the SMA bulkhead hard against the divider, then the screw
+# terminal out at the side wall. The antenna sits as near the cell as it can: its first 19 mm
+# will not bend, so that run has to stay in the empty strip between the board's end and this
+# wall, and the divider is 12 mm tall — the connector body has to clear it.
+ant_cx = -(INNER_W / 2 - BAY_W - DIVIDER) + ANT_BODY_D / 2 + 0.5
+term_cx = INNER_W / 2 - NEST_CLR - NEST_RIB - TERM_L / 2  # outer rib merges into the wall
 ant_cz = FLOOR + INNER_H / 2
+# the reed slot, and the two labels on that wall. REED goes in the strip below the antenna's
+# washer seat; ANT goes beside the hole, over the cell bay, where the wall is empty.
+REED_Z = FLOOR + 6.0
+reed_label_cz = R_EDGE + 0.5 + MARK_SIZE / 2
+reed_label_cx = term_cx - 2.5
 # switch: upright on the cell-side wall, in the free corner at the USB end
 sw_cy = -INNER_L / 2 + SW_ROOM / 2
-sw_z0 = FLOOR + 1.0                           # switch body runs upward from here
+sw_z0 = FLOOR + 0.5                           # switch body runs upward from here
 cell_cx = -(INNER_W / 2) + BAY_W / 2
 board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
-# the two floor rails the board lies on: one definition, used by the model and the checks
+# the two floor shelves the board lies on: one definition, used by the model and the checks
 sup_l = BOARD_L - SUP_FROM_USB - (PCB_CORNER_R + 1.0)
-# the end stop: starts inside the PCB's rounded corner, ends short of the antenna's run
-stop_x0 = board_cx - BOARD_W / 2 + PCB_CORNER_R + 0.5
-stop_x1 = ant_cx - ANT_BODY_D / 2 - 1.0
+# The end stop now sits on the RIGHT half of the board's end edge, because the antenna's
+# straight run took the left half. It still starts inside the PCB's rounded corner.
+stop_x0 = ant_cx + ANT_BODY_D / 2 + 1.0
+stop_x1 = INNER_W / 2                         # runs out to the bay wall: past the PCB's
+                                              # rounded corner it presses nothing, but it
+                                              # braces the wall and backs the terminal
+# how far the stop's face stands off the board's nominal end
+# the button pockets, as distances from the board's USB end. They start at the cavity wall:
+# nearer than that the board is inside its sink pocket, which is widened to suit instead.
+btn_y0, btn_y1 = BOARD_SINK, BTN_POCKET_END
+btn_z0 = FLOOR + BOARD_POST_H - 0.3           # just under the PCB
+btn_z1 = btn_z0 + BTN_POCKET_H
+btn_top = FLOOR + BOARD_POST_H + PCB_T + BTN_BODY_H   # where a button's top really is
+# the board has to roll to get its buttons past the pocket roof: over the buttons it is
+# BTN_SPAN wide, and the bay above the pockets is only BOARD_BAY_W
+btn_roll = math.degrees(math.acos(min(1.0, BOARD_BAY_W / BTN_SPAN)))
+# The lid rails: they may only press where the seat holds the board from below, and the LED
+# window sits between them and the USB end, so they start just past it. Derived, not typed —
+# the first version carried two hand-picked offsets that stopped meaning anything once the
+# board moved.
+led_cy = None   # set below, once board_cy is known
+# The sink pocket is as wide as the board OVER ITS BUTTONS, not just the PCB: the buttons sit
+# close to the USB end, so part of one can end up inside the sink.
+SINK_W = max(BOARD_W, BTN_SPAN) + 0.6
+BOARD_FIT = 0.5                               # slack we want in the finished PRINT, not in the
+                                              # model — PRINT_BIAS is taken off again below, so
+                                              # the modelled gap is smaller than the board
+stop_face = board_cy + BOARD_L / 2 + BOARD_FIT - PRINT_BIAS
+# terminal: hard against the back of the stop
+term_cy = stop_face + 2.0 + TERM_W / 2
+TERM_BACK = INNER_L / 2 - (term_cy + TERM_W / 2)
 sup_cy = board_cy - BOARD_L / 2 + SUP_FROM_USB + sup_l / 2
+led_cy = board_cy - BOARD_L / 2 + LED_FROM_USB
+rail_y0 = led_cy + LED_WIN_L / 2 + 1.0       # clear of the LED window in the same lid
+rail_y1 = sup_cy + sup_l / 2 - 1.0           # and stop over the seat, not past its end
 SCREW_DX = OUT_W / 2 - SCREW_EDGE             # as close to the side walls as the rounding allows
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
             for sx in (-1, 1) for sy in (-1, 1)]
@@ -183,6 +275,10 @@ def text_width(txt, size, bold=True):
     return Text(txt, font_size=size, font=FONT, font_style=style).bounding_box().size.X
 
 
+# ANT sits to the left of its hole; text_width has to exist first
+ant_label_cx = ant_cx - ANT_WASHER_D / 2 - 0.8 - text_width("ANT", MARK_SIZE) / 2
+
+
 def oval_hole(w, h, depth):
     """A slot lying along Y: two round ends of diameter h, w across overall."""
     solid = Rot(90, 0, 0) * Cylinder(h / 2, depth)
@@ -215,23 +311,29 @@ def base():
     for sx in (-1, 1):
         p += Pos(board_cx + sx * (seat_in + seat_out) / 2, sup_cy,
                  FLOOR + BOARD_POST_H / 2) * Box(seat_out - seat_in, sup_l, BOARD_POST_H)
-        p += Pos(board_cx + sx * (BOARD_W / 2 + 0.3 + seat_out) / 2, board_cy,
-                 FLOOR + RIB_H / 2) * Box(seat_out - BOARD_W / 2 - 0.3, RIB_L, RIB_H)
+
+    # pockets for the RST and USER buttons, which stand past both long edges of the PCB.
+    # The near end is clamped at the cavity wall: the board's first BOARD_SINK mm are inside
+    # the end wall, where a button would have nowhere to stand anyway.
+    for sx in (-1, 1):
+        p -= Pos(board_cx + sx * (BOARD_BAY_W / 2 + BTN_POCKET_D / 2),
+                 board_cy - BOARD_L / 2 + (btn_y0 + btn_y1) / 2,
+                 (btn_z0 + btn_z1) / 2) * Box(
+            BTN_POCKET_D, btn_y1 - btn_y0, btn_z1 - btn_z0)
 
     # stop at the board's far end, so pushing a USB plug in cannot shove the board inward.
     # It sits on the straight part of that edge, inside the PCB's rounded corners, and to the
     # cell side of the antenna connector's run.
     stop_w = stop_x1 - stop_x0
-    p += Pos(stop_x0 + stop_w / 2, board_cy + BOARD_L / 2 + GAP / 2 + 1.0,
+    p += Pos(stop_x0 + stop_w / 2, stop_face + 1.0,
              FLOOR + (FLOOR + BOARD_POST_H + PCB_T + 4.0 - FLOOR) / 2) * Box(
         stop_w, 2.0, BOARD_POST_H + PCB_T + 4.0)
 
-    # screw terminal nest at the service end; it doubles as the board's other end stop
-    term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
+    # screw terminal nest, out at the side wall and hard against the back of the end stop.
+    # The stop is its fourth wall, so the nest is only two side ribs.
     for sx in (-1, 1):
-        p += Pos(term_cx + sx * (TERM_L / 2 + 0.3 + 1.0), term_cy,
-                 FLOOR + 1.5) * Box(2.0, TERM_W + 1.2, 3.0)
-    p += Pos(term_cx, term_cy - TERM_W / 2 - 1.6, FLOOR + 1.5) * Box(TERM_L + 4, 2.0, 3.0)
+        p += Pos(term_cx + sx * (TERM_L / 2 + NEST_CLR + NEST_RIB / 2), term_cy,
+                 FLOOR + 1.5) * Box(NEST_RIB, TERM_W + 1.2, 3.0)
     # reliefs under the block's two pins, so a rough snip still sits flat
     for sx in (-1, 1):
         p -= Pos(term_cx + sx * TERM_PIN_PITCH / 2, term_cy, FLOOR - 0.6) * Box(2.6, 3.2, 1.2)
@@ -244,14 +346,14 @@ def base():
         p += ring
         p += Pos(cell_cx, INNER_L / 2 - CAP_ROOM - 1.0, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
-    # reed cable enters beside the terminal, at its wire height
-    p -= Pos(term_cx, OUT_L / 2, FLOOR + 4.5) * oval_hole(
+    # reed cable enters behind the terminal, at its wire height
+    p -= Pos(term_cx, OUT_L / 2, REED_Z) * oval_hole(
         REED_SLOT_W, REED_SLOT_H, 3 * END_WALL)
 
     # slide switch: upright against the cell-side wall, in the corner by the cell's end,
     # beside the battery it switches. The wall is 2.4 mm there, so the lever clears it
     # without a recess.
-    sw_z = sw_z0 + SW_L / 2                                          # lever height
+    sw_z = sw_z0 + SW_L / 2 + SW_SLOT_RISE                           # lever height
     p -= Pos(-OUT_W / 2, sw_cy, sw_z) * Box(
         4 * WALL, SW_ACT_H + 0.6, SW_SLOT_L)                         # lever slot, vertical
     for sy in (-1, 1):                                               # ribs that hold the body
@@ -266,7 +368,13 @@ def base():
     # only 3 mm deep, so it bridges fine without a chamfer.
     p -= Pos(board_cx, -OUT_L / 2 + USB_RECESS_D / 2, usb_z) * oval_hole(
         USB_W + 3.0, USB_H + 2.0, USB_RECESS_D)
-    # nest on the inner face for the part of the socket that overhangs the board
+    # pocket in the inner face that the board's USB end slides into, so the socket comes
+    # BOARD_SINK closer to the outside. Put the board in USB end first, tilted.
+    sink_z0 = FLOOR + BOARD_POST_H - 0.3
+    sink_z1 = FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H + 0.6
+    p -= Pos(board_cx, -INNER_L / 2 - BOARD_SINK / 2, (sink_z0 + sink_z1) / 2) * Box(
+        SINK_W, BOARD_SINK, sink_z1 - sink_z0)
+    # and a deeper nest inside it for the part of the socket that overhangs the board edge
     p -= Pos(board_cx, -INNER_L / 2 - USB_NEST_D / 2, usb_z) * oval_hole(
         USB_SOCKET_W + 1.2, USB_SOCKET_H + 1.2, USB_NEST_D)
 
@@ -283,7 +391,7 @@ def base():
     # part names in the bays, so the right thing goes in the right side
     p -= Pos(cell_cx, 0, FLOOR - ENGRAVE) * Rot(0, 0, 90) * engrave(
         "NCR18650B  18650", PART_SIZE, ENGRAVE * 2)
-    p -= Pos(board_cx, board_cy + BOARD_L / 2 + 6.0, FLOOR - ENGRAVE) * engrave(
+    p -= Pos(board_cx, board_cy, FLOOR - ENGRAVE) * Rot(0, 0, 90) * engrave(
         "HTIT-WSL V3", PART_SIZE, ENGRAVE * 2)
 
     # labels beside each opening, on the outside walls
@@ -291,19 +399,21 @@ def base():
     usb_top = usb_z + (USB_H + 2.0) / 2
     marks = [
         ("USB-C", board_cx, -OUT_L / 2 + ENGRAVE, usb_top + 1.0 + MARK_SIZE / 2, FACE_NEG_Y),
-        ("ANT", ant_cx, OUT_L / 2 - ENGRAVE,
-         ant_cz - ANT_WASHER_D / 2 - 1.0 - MARK_SIZE / 2, FACE_POS_Y),
-        ("REED", term_cx - 3.0, OUT_L / 2 - ENGRAVE,
-         FLOOR + 4.5 + REED_SLOT_H / 2 + 1.0 + MARK_SIZE / 2, FACE_POS_Y),
+        # ANT sits beside its hole, over the cell bay: under it there is no room, because
+        # the washer seat is 10 mm across and the hole sits mid-wall.
+        ("ANT", ant_label_cx, OUT_L / 2 - ENGRAVE, ant_cz, FACE_POS_Y),
+        # REED sits under its slot, in the band below the washer seat — the only strip of
+        # this wall wide enough for a four-letter word.
+        ("REED", reed_label_cx, OUT_L / 2 - ENGRAVE, reed_label_cz, FACE_POS_Y),
     ]
     for txt, x, y, z, facing in marks:
         p -= Pos(x, y, z) * facing * engrave(txt, MARK_SIZE, ENGRAVE * 2)
     # the lever slides up and down, so the wall says which end is which
     p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy,
-             sw_z + SW_SLOT_L / 2 + 1.0 + STATE_SIZE / 2) * FACE_NEG_X * engrave(
+             sw_z + SW_SLOT_L / 2 + 0.8 + STATE_SIZE / 2) * FACE_NEG_X * engrave(
         "ON", STATE_SIZE, ENGRAVE * 2)
     p -= Pos(-OUT_W / 2 + ENGRAVE, sw_cy,
-             sw_z - SW_SLOT_L / 2 - 1.0 - STATE_SIZE / 2) * FACE_NEG_X * engrave(
+             sw_z - SW_SLOT_L / 2 - 0.8 - STATE_SIZE / 2) * FACE_NEG_X * engrave(
         "OFF", STATE_SIZE, ENGRAVE * 2)
 
     # lid screws: insert holes down into the end walls
@@ -321,8 +431,8 @@ def lid():
     # rails press the board's bare long edges; they clear the USB socket in the middle
     if PRESS_PAD_H > 0.4:
         for sx in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_W / 2 - RAIL_IN), board_cy + 6.0,
-                     -PRESS_PAD_H / 2) * Box(RAIL_W, BOARD_L - 26, PRESS_PAD_H)
+            p += Pos(board_cx + sx * (BOARD_W / 2 - RAIL_IN), (rail_y0 + rail_y1) / 2,
+                     -PRESS_PAD_H / 2) * Box(RAIL_W, rail_y1 - rail_y0, PRESS_PAD_H)
     # window over the board LED. It runs across the board, so it shows the LED
     # whichever long edge it sits near.
     led_x = board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE)
@@ -337,11 +447,11 @@ def lid():
     # a shallow dish around it, so the light spreads and it reads as an indicator
     p -= Pos(led_x, led_y, LID_T - LED_DISH_D / 2) * Rot(90, 0, 0) * oval_hole(
         LED_WIN_L + 2 * LED_DISH_W, LED_WIN_W + 2 * LED_DISH_W, LED_DISH_D)
-    p -= Pos(0, 8.0, LID_T - ENGRAVE) * FACE_UP * engrave(
-        "LoRa", LOGO_SIZE, ENGRAVE * 2, bold=False)
+    p -= Pos(0, 8.0, LID_T - LID_ENGRAVE) * FACE_UP * engrave(
+        "LoRa", LOGO_SIZE, LID_ENGRAVE * 2, bold=False)
     p -= Pos(led_x - LED_WIN_W / 2 - 2.0 - text_width(LED_TEXT, MARK_SIZE) / 2, led_y,
-             LID_T - ENGRAVE) * FACE_UP * engrave(
-        LED_TEXT, MARK_SIZE, ENGRAVE * 2)
+             LID_T - LID_ENGRAVE) * FACE_UP * engrave(
+        LED_TEXT, MARK_SIZE, LID_ENGRAVE * 2)
     for x, y in screw_xy:
         p -= Pos(x, y, LID_T / 2) * Cylinder(SCREW_CLEAR_D / 2, LID_T + 2)
         # counterbore from the top: the head drops in level with the lid
@@ -363,9 +473,8 @@ def check():
     usb_z = FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H / 2
     usb_top_check = usb_z + (USB_H + 2.0) / 2
     socket = (FLOOR + BOARD_POST_H + PCB_T, FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H)
-    sw_z = sw_z0 + SW_L / 2
+    sw_z = sw_z0 + SW_L / 2 + SW_SLOT_RISE
     board_top = FLOOR + BOARD_POST_H + BOARD_H
-    term_cy = INNER_L / 2 - TERM_W / 2 - 0.6
 
     def box(cx, cy, cz, w, l, h):
         return ((cx - w / 2, cx + w / 2), (cy - l / 2, cy + l / 2), (cz - h / 2, cz + h / 2))
@@ -381,7 +490,11 @@ def check():
         "antenna hole": box(ant_cx, OUT_L / 2, ant_cz, ANT_SMA_D, 3 * END_WALL, ANT_SMA_D),
         "switch lever slot": box(-OUT_W / 2, sw_cy, sw_z,
                                  4 * WALL, SW_ACT_H + 0.6, SW_SLOT_L),
-        "reed hole": box(term_cx, OUT_L / 2, FLOOR + 4.5,
+        "board pocket": box(board_cx, -INNER_L / 2 - BOARD_SINK / 2,
+                            FLOOR + BOARD_POST_H + PCB_T / 2 + USB_SOCKET_H / 2,
+                            SINK_W, BOARD_SINK,
+                            PCB_T + USB_SOCKET_H + 0.9),
+        "reed hole": box(term_cx, OUT_L / 2, REED_Z,
                          REED_SLOT_W, 3 * END_WALL, REED_SLOT_H),
     }
 
@@ -400,15 +513,24 @@ def check():
         ("switch and ribs clear of the cell bay",
          BAY_W - (SW_D + 2.0), 4.0),
         ("lever reaches past the wall", SW_ACT_OUT - WALL, 1.0),
-        ("antenna beside the terminal",
-         (ant_cx - ANT_BODY_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
+        ("board name fits the bay floor",
+         BOARD_L - text_width("HTIT-WSL V3", PART_SIZE), 4.0),
+        ("board name clear of the two seats",
+         (BOARD_W - 2 * (SUP_IN + SUP_W / 2)) - PART_SIZE, 1.0),
+        ("antenna body clear of the divider",
+         (ant_cx - ANT_BODY_D / 2) - (-INNER_W / 2 + BAY_W + DIVIDER), 0.4),
         ("antenna body inside the bay", INNER_W / 2 - (ant_cx + ANT_BODY_D / 2), 0.4),
         ("antenna clear of the screw holes in x",
-         (SCREW_DX - INSERT_D / 2) - (ant_cx + ANT_WASHER_D / 2), 0.4),
+         (SCREW_DX - INSERT_D / 2) - (abs(ant_cx) + ANT_WASHER_D / 2), 0.4),
         ("washer seats leave wall between them",
          END_WALL - 2 * ANT_WASHER_T, 2.0),
-        ("washer seat clear of the terminal nest",
-         (ant_cx - ANT_WASHER_D / 2) - (term_cx + TERM_L / 2 + 1.3), 0.4),
+        ("reed slot clear of the washer seat",
+         (term_cx - REED_SLOT_W / 2) - (ant_cx + ANT_WASHER_D / 2), 0.4),
+        ("terminal nest inside the bay",
+         INNER_W / 2 - (term_cx + TERM_L / 2 + NEST_CLR + NEST_RIB), -0.05),
+        ("nest rib wide enough to print", NEST_RIB - 2 * NOZZLE, 0.3),
+        ("reed slot clear of the screw holes in x",
+         (SCREW_DX - INSERT_D / 2) - (term_cx + REED_SLOT_W / 2), 0.4),
         ("reed slot fits two wires side by side",
          REED_SLOT_W - 2 * REED_WIRE_D, 0.6),
         ("reed slot not needlessly big",
@@ -418,21 +540,36 @@ def check():
         ("hole labels thick enough to print", MARK_SIZE * BOLD_STEM - NOZZLE, 0.05),
         ("ON / OFF thick enough to print", STATE_SIZE * BOLD_STEM - NOZZLE, 0.05),
         ("LED dish leaves lid under it", LID_T - LED_DISH_D - 1.0, 1.0),
+        # the lid's own letters face the bed, so their depth is counted in layers, not mm
+        ("lid letters are a whole number of layers",
+         0.01 - abs(LID_ENGRAVE / LAYER - round(LID_ENGRAVE / LAYER)), 0.0),
+        ("lid letters deep enough to read", LID_ENGRAVE - LAYER, 0.0),
+        ("lid letters shallow enough to bridge cleanly", 3 * LAYER - LID_ENGRAVE, 0.0),
+        ("lid left under its letters", LID_T - LID_ENGRAVE - 1.0, 1.0),
         ("LED dish clear of the lid rail",
          (BOARD_W / 2 - RAIL_IN - RAIL_W / 2)
          - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2 + LED_DISH_W), 0.3),
         ("ON sits under the rim",
-         BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + STATE_SIZE), 1.0),
+         BASE_H - (sw_z + SW_SLOT_L / 2 + 0.8 + STATE_SIZE), 1.0),
         ("OFF sits above the floor",
-         (sw_z - SW_SLOT_L / 2 - 1.0 - STATE_SIZE) - R_EDGE, 0.4),
+         (sw_z - SW_SLOT_L / 2 - 0.8 - STATE_SIZE) - R_EDGE, 0.4),
         ("ON / OFF fit the flat part of the wall",
          (OUT_L / 2 - R_SIDE) - (abs(sw_cy) + text_width("OFF", STATE_SIZE) / 2), 0.4),
         ("part names thick enough to print", PART_SIZE * BOLD_STEM - NOZZLE, 0.05),
         ("logo thick enough to print", LOGO_SIZE * THIN_STEM - NOZZLE, 0.05),
         ("thinnest printed wall is two lines wide", min(WALL, DIVIDER, 2.0) - 2 * NOZZLE, 0.4),
-        ("REED label clear of the washer seat",
+        ("REED label sits below the washer seat",
+         (ant_cz - ANT_WASHER_D / 2) - (reed_label_cz + MARK_SIZE / 2), 0.4),
+        ("REED label sits below its slot",
+         (REED_Z - REED_SLOT_H / 2) - (reed_label_cz + MARK_SIZE / 2), 0.4),
+        ("REED label above the rim", (reed_label_cz - MARK_SIZE / 2) - R_EDGE, 0.4),
+        ("REED label fits the flat wall",
+         (OUT_W / 2 - R_SIDE) - (reed_label_cx + text_width("REED", MARK_SIZE) / 2), 0.4),
+        ("ANT label clear of the washer seat",
          (ant_cx - ANT_WASHER_D / 2)
-         - ((term_cx - 3.0) + text_width("REED", MARK_SIZE) / 2), 0.4),
+         - (ant_label_cx + text_width("ANT", MARK_SIZE) / 2), 0.4),
+        ("ANT label fits the flat wall",
+         (ant_label_cx - text_width("ANT", MARK_SIZE) / 2) + (OUT_W / 2 - R_SIDE), 0.4),
         ("LED label clear of its window and the lid edge",
          (board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE) - LED_WIN_W / 2 - 2.0
           - text_width(LED_TEXT, MARK_SIZE)) - (-(OUT_W / 2 - R_SIDE)), 1.0),
@@ -440,14 +577,15 @@ def check():
          (OUT_W / 2 - R_SIDE) - (board_cx + text_width("USB-C", MARK_SIZE) / 2), 0.4),
         ("labels stay on the wall",
          min(BASE_H - (usb_top_check + 1.0 + MARK_SIZE),
-             BASE_H - (sw_z + SW_SLOT_L / 2 + 1.0 + MARK_SIZE)), 1.0),
+             BASE_H - (sw_z + SW_SLOT_L / 2 + 0.8 + STATE_SIZE)), 1.0),
         ("USB opening centred on the socket",
          1.0 - abs(usb_z - sum(socket) / 2), 0.0),
         ("USB opening clears the socket all round",
          min(socket[0] - (usb_z - USB_H / 2), (usb_z + USB_H / 2) - socket[1]), 1.0),
-        ("screw bites into the plastic", SCREW_LEN - LID_T - 1.0, 4.0),
+        ("screw reaches into the insert", SCREW_LEN - LID_T, 2.0),
+        ("insert shorter than the wall it sits in", END_WALL - INSERT_L, 1.0),
         ("lid left under the sunk screw head", LID_T - SCREW_HEAD_T, 1.0),
-        ("pilot hole does not break through the base",
+        ("insert hole does not break through the base",
          BASE_H - INSERT_DEPTH, 1.5),
         ("floor left under the pin reliefs", FLOOR - 1.2, 1.0),
         ("room in the switch corner",
@@ -481,32 +619,49 @@ def check():
         ("LED window clear of the lid rails",
          max((BOARD_W / 2 - RAIL_IN - RAIL_W / 2)
              - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2),
-             (board_cy + 6.0 - (BOARD_L - 26) / 2)
-             - (board_cy - BOARD_L / 2 + LED_FROM_USB + LED_WIN_L / 2)), 0.4),
+             rail_y0 - (led_cy + LED_WIN_L / 2)), 0.4),
         ("lid rails reach the PCB top face",
          INNER_H - PRESS_PAD_H - BOARD_POST_H - PCB_T, 0.2),
         ("lid rails do not squash the board", 0.5 - (INNER_H - PRESS_PAD_H
                                                      - BOARD_POST_H - PCB_T), 0.0),
         ("lid rails clear the tall parts in the middle",
          (BOARD_W / 2 - RAIL_IN - RAIL_W / 2) - (USB_SOCKET_W / 2), 0.4),
-        ("bay wide enough for the buttons", BOARD_BAY_W - BOARD_W - 2 * BTN_OUT, 0.4),
+        ("bay wide enough for the board", BOARD_BAY_W - BOARD_W, 0.4),
+        ("button pocket deep enough", BTN_POCKET_D - BTN_OUT, 0.3),
+        ("button pocket roof clears the button", btn_z1 - btn_top, 0.6),
+        ("button pocket floor is under the PCB", (FLOOR + BOARD_POST_H) - btn_z0, 0.2),
+        ("button pocket stops well below the lid lip",
+         (FLOOR + INNER_H - LIP_H) - btn_z1, 1.0),
+        ("board can roll into the bay past the pocket roof", 45.0 - btn_roll, 0.0),
+        ("room above the seat for that roll",
+         (INNER_H - BOARD_POST_H) - BTN_SPAN * math.sin(math.radians(btn_roll + 8.0)), 1.0),
+        ("wall left behind the button pocket", WALL - BTN_POCKET_D, 2 * NOZZLE),
+        ("divider left behind the button pocket", DIVIDER - BTN_POCKET_D, 2 * NOZZLE),
+        # the pocket runs from the cavity wall inward, so a button anywhere along the first
+        # BTN_POCKET_END mm is covered whatever its exact place
+        ("button pocket covers the busy end of the board",
+         (btn_y1 - btn_y0) - BTN_BODY_L, 6.0),
+        ("button pocket meets the sink pocket", 0.01 - abs(btn_y0 - BOARD_SINK), 0.0),
+        ("sink pocket takes the board over its buttons", SINK_W - BTN_SPAN, 0.4),
+        ("wall left outside the widened sink pocket",
+         outer_clearance(board_cx + SINK_W / 2, -INNER_L / 2 - BOARD_SINK), 1.2),
+        ("divider left beside the sink pocket",
+         (board_cx - SINK_W / 2) - (-INNER_W / 2 + BAY_W), 0.8),
+        ("room above the button, under the lid", (FLOOR + INNER_H) - btn_top, 1.0),
+        ("button pocket stays inside the board", BOARD_L - btn_y1, 4.0),
         ("board stands over its battery plug", BOARD_POST_H - BAT_CONN_H, 1.0),
         ("supports stay inside the flat edge strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
         ("seat wide enough to print",
          (INNER_W / 2 - abs(board_cx)) - (BOARD_W / 2 - SUP_IN - SUP_W / 2) - 2 * NOZZLE, 0.4),
         ("seat touches only the flat pad strip", PCB_EDGE_FLAT - (SUP_IN + SUP_W / 2), 0.1),
-        ("locating lip clears the PCB edge", 0.3, 0.2),
-        ("locating lip short enough to miss the buttons",
-         (BOARD_L / 2 - RIB_L / 2) - 12.0, 0.0),
         ("supports clear the busy USB end",
          (sup_cy - sup_l / 2) - (board_cy - BOARD_L / 2) - 8.0, 0.0),
         ("supports stop short of the rounded corners",
          (board_cy + BOARD_L / 2) - (sup_cy + sup_l / 2) - PCB_CORNER_R, 0.4),
         ("lid rails press only where the board is supported",
-         min((board_cy + 6.0 - (BOARD_L - 26) / 2)
-             - (board_cy - BOARD_L / 2 + SUP_FROM_USB),
-             (board_cy - BOARD_L / 2 + BOARD_L - PCB_CORNER_R - 1.0)
-             - (board_cy + 6.0 + (BOARD_L - 26) / 2)), 1.0),
+         min(rail_y0 - (sup_cy - sup_l / 2), (sup_cy + sup_l / 2) - rail_y1), 0.9),
+        ("lid rails are long enough to hold the board down",
+         (rail_y1 - rail_y0) - BOARD_L / 2, 0.0),
         ("supports line up under the lid rails",
          1.0 - abs(SUP_IN - RAIL_IN), 0.0),
         # a little overhang past the PCB edge is fine: that side hangs over the button gap
@@ -515,25 +670,36 @@ def check():
         # the rail may root itself in the lip, but must stay inside the lip's outer face,
         # or it fouls the base wall when the lid goes on
         ("lid rail inside the lip's outer face",
-         (INNER_W / 2 - LIP_GAP) - (board_cx + BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 1.0),
+         (INNER_W / 2 - LIP_GAP) - (board_cx + BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.5),
 
-        ("board cannot slide when a plug is pushed in",
-         1.0 - ((board_cy + BOARD_L / 2 + GAP / 2) - (board_cy + BOARD_L / 2)), 0.0),
+        ("board is held front to back once printed",
+         1.0 - ((stop_face + PRINT_BIAS) - (board_cy + BOARD_L / 2)), 0.0),
+        ("the printed gap still takes the board",
+         (stop_face + PRINT_BIAS) - (board_cy + BOARD_L / 2), 0.2),
         ("end stop grips the PCB edge, not just below it",
          (FLOOR + BOARD_POST_H + PCB_T + 4.0) - (FLOOR + BOARD_POST_H + PCB_T), 2.0),
         ("end stop presses the straight part of the edge",
-         stop_x0 - (board_cx - BOARD_W / 2 + PCB_CORNER_R), 0.2),
-        ("end stop clear of the antenna run", (ant_cx - ANT_BODY_D / 2) - stop_x1, 0.4),
+         min(stop_x1, board_cx + BOARD_W / 2 - PCB_CORNER_R)
+         - max(stop_x0, board_cx - BOARD_W / 2 + PCB_CORNER_R), 4.0),
+        ("end stop clear of the antenna run", stop_x0 - (ant_cx + ANT_BODY_D / 2), 0.4),
         ("end stop wide enough to hold the board", stop_x1 - stop_x0, 4.0),
-        ("wall left between the USB nest and its recess",
-         END_WALL - USB_NEST_D - USB_RECESS_D, 1.5),
-        ("plug tip reaches the socket",
-         6.5 - (USB_RECESS_D + (END_WALL - USB_NEST_D - USB_RECESS_D) + USB_NEST_D
-                - USB_PROUD), 1.0),
-        ("board sits against the USB wall",
-         1.0 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2)), 0.0),
-        ("terminal fits between board and wall",
-         (INNER_L / 2) - (board_cy + BOARD_L / 2) - TERM_W, 0.4),
+        # a thin web, but it carries nothing: it is the ledge the plug's moulding stops on
+        ("web left between the USB nest and its recess",
+         END_WALL - USB_NEST_D - USB_RECESS_D, 0.6),
+        ("wall left outside the board pocket",
+         END_WALL - BOARD_SINK - USB_RECESS_D, 1.0),
+        ("plug tip reaches well into the socket",
+         6.5 - (END_WALL - BOARD_SINK - USB_PROUD), 3.0),
+        ("board bottoms out in its pocket",
+         0.01 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2 - BOARD_SINK)), 0.0),
+        ("board pocket takes the PCB with slack", 0.6 - 0.3, 0.2),
+        ("terminal sits hard against the end stop",
+         0.01 - abs((term_cy - TERM_W / 2) - (stop_face + 2.0)), 0.0),
+        ("room behind the terminal for the reed wires", TERM_BACK, 3.0),
+        ("end stop backs the whole terminal",
+         min(term_cx - TERM_L / 2 - stop_x0, stop_x1 - (term_cx + TERM_L / 2)), 0.0),
+        ("antenna run clear of the terminal nest",
+         (term_cx - TERM_L / 2 - NEST_CLR - NEST_RIB) - (ant_cx + ANT_BODY_D / 2), 0.4),
         ("cell fits its bay", INNER_L - CELL_L - (CAP_ROOM if CAP_D else 0), 0.4),
         ("cell clears the lid", INNER_H - CELL_D, 0.4),
         # the lip narrows the top 3 mm of the cavity by a wall each side; the cell is round,

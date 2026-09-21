@@ -15,42 +15,81 @@ re-run — do not edit the STLs.
 
 ## Sizes
 
-- Outer 53.1 × 88.3 mm, 26.4 mm closed. Side walls and floor 2.4 mm, lid **3.5 mm**, end walls
-  5.0 mm. The lid is thick so the 2.2 mm screw heads sink flush with 1.3 mm of plastic under
-  them; the end walls carry the threads. Vertical corners rounded 4 mm, rims softened 1.2 mm.
+- Outer 50.7 × 87.7 mm, 25.9 mm closed. Side walls and floor 2.4 mm, lid **3.0 mm**, end walls
+  5.5 mm. The lid is thick so the 1.6 mm screw heads sink flush with 1.4 mm of plastic under
+  them; the end walls carry the inserts. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
-- Board is trapped: the USB end wall at one end, a **6.8 mm end stop** at the other (0.6 mm of
-  slack, so pushing a plug in cannot shove it inward), two side ribs, four posts under it and two
-  lid rails over it. The end stop sits inside the PCB's 3 mm rounded corners and to the cell side
-  of the antenna run.
+  The divider is **2.4 mm**, not 2.0: the cell-side button pocket is cut into it and has to
+  leave two printed lines behind.
+- **The board bay is only as wide as the PCB** (`BOARD_W + GAP`). The RST and USER buttons
+  stand 1.4 mm past both long edges, and they get a **12 mm pocket in each bay wall** instead
+  of 2.8 mm of extra bay running the whole length. That cost 2.4 mm of box width. The pocket
+  is 1.6 mm deep and **5 mm tall**, starting just under the PCB, so 0.8 mm of wall is left
+  behind it — two printed lines — and it stops 7 mm below the lid lip, leaving the rim whole
+  for the lid to sit on. **It is not aimed at the buttons**: it runs from the cavity wall to `BTN_POCKET_END` = 16 mm along the board, so
+  wherever the two buttons sit in that stretch they are covered and nobody has to measure them.
+  The stretch nearer than 2 mm is inside the sink pocket, which is widened to `BTN_SPAN + 0.6`
+  for exactly that reason.
+- Board is trapped: the USB end wall at one end, the **end stop** at the other, two side ribs,
+  two shelves under it and two lid rails over it. The stop starts clear of the antenna's
+  straight run and runs out to the bay wall. It presses 11 mm of the board's straight end edge;
+  past the PCB's 3 mm rounded corner it presses nothing, but it braces the wall and it is what
+  the screw terminal butts against.
+- **The end stop is modelled 0.1 mm short of the board on purpose.** The first print measured
+  59.3 mm from the USB wall to the stop where the model said 58.7, so this printer puts
+  `PRINT_BIAS = 0.6` mm on that gap. `BOARD_FIT` is the slack we want in the *print* (0.5 mm),
+  and the bias is taken off again when the model is built. Measure that gap after a print and
+  change `PRINT_BIAS`; change nothing else.
 - Board sits on **two 5.5 mm shelves**, one each side, running from under its flat pad strip out
-  to the bay wall, each with a 10 mm locating lip on the outer end. They are one piece joined to
-  the wall, not a thin rail with a separate rib beside it: the slicer then prints a shelf instead
+  to the bay wall. They are one piece joined to the wall, not a thin rail with a separate rib beside it: the slicer then prints a shelf instead
   of four islands split by 0.4 mm slots. They touch the board only over the outer 1.9 mm — the
   2 mm strip where the pin headers solder — and **start 9 mm in from the USB end**, clear of the
   battery socket (4 mm thick, on the **underside**) and the SMD parts flanking it, which leave
   only 1.5–3 mm of clear board beside the connector. The lid rails press the same strip from
-  above, so nothing touches the middle. Two ribs locate the PCB sideways, because the bay is 4 mm
-  wider than the PCB: the RST and USER buttons stand 1.4 mm past both long edges. The USB end
-  wall stops it one way, the terminal nest the other. Two lid rails press its bare long edges,
-  clear of the USB socket and the spring antenna in the middle. They sit 3 mm in from the PCB
-  edge, which keeps them off the lid lip (0.85 mm) and off the LED window.
+  above, so nothing touches the middle. The bay walls locate the PCB sideways — with the bay cut down to the
+  PCB there is 0.6 mm a side and nothing else is needed. The USB end wall stops it one way,
+  the end stop the other. Two lid rails press its bare long edges,
+  clear of the USB socket and the spring antenna in the middle. They are 1.8 mm wide and sit 1.1 mm in from the PCB
+  edge — narrower than the first version, because with the bay cut down to the PCB a wide rail
+  would run into the lid lip. Their **ends are derived, not typed**: each rail starts 1 mm past
+  the LED window and stops 1 mm short of the seat's far end, so it can only ever press where
+  the seat holds the board from below. The first version used two hand-picked offsets, which
+  stopped meaning anything as soon as the board moved.
 
-- **Service end (+Y), side by side:** the screw terminal with a **4 × 2.2 mm oval** reed cable slot
-  behind it — the reed's two 1.4 mm wires go in side by side, with 0.6 mm a side —
-  and the **SMA bulkhead**. Behind the SMA is a 19 mm straight run: 4 mm of rigid connector plus
-  the pigtail's first 15 mm, which will not bend. The rest of its 98 mm reaches the LoRa socket
-  at the far end of the board.
+- **Service end (+Y), left to right:** the **SMA bulkhead** hard against the divider, then the
+  **screw terminal** out at the side wall with a **4 × 2.2 mm oval** reed cable slot behind it —
+  the reed's two 1.4 mm wires go in side by side, with 0.6 mm a side. Behind the SMA is a 19 mm
+  straight run: 4 mm of rigid connector plus the pigtail's first 15 mm, which will not bend. The
+  rest of its 98 mm reaches the LoRa socket at the far end of the board. The antenna is as near
+  the cell as it can be: the divider is 12 mm tall, so the connector body stops 0.5 mm short of
+  it. It cannot go over the cell bay itself — the cell fills that bay for its whole length.
+- The terminal sits **hard against the back of the end stop**, with no gap. All the spare
+  length then falls behind it — `TERM_BACK` is 10.7 mm — which is where the reed wires come
+  through the wall and turn into the clamp. The first print left them 0.6 mm and nowhere to
+  bend. The stop is the nest's fourth wall, so the nest itself is only two side ribs.
 - **Cell-side wall (−X), by the cell's end:** the slide switch, **upright**, in the corner the
   cell is ribbed out of — next to the battery it switches. That wall is 2.4 mm, so the lever
   stands 1.6 mm proud through its vertical slot, with no thinned panel and no finger recess.
-- **USB end (−Y):** a **12 × 6.2 mm stadium** opening for the USB-C plug — round ends, like the
+  The slot is **9.3 mm tall for a 6.7 mm sweep** and sits `SW_SLOT_RISE` = 2 mm higher than the
+  first print's. The switch is glued, not clamped in height, so the loose slot is what lets you
+  line the lever up by eye.
+- **USB end (−Y):** the board's end does not stop at the wall — it slides **`BOARD_SINK` =
+  2 mm into a pocket cut in the wall's inner face**. The first print buried the socket 5 mm
+  down a hole and left the plug only 1.5 mm of its tip in the receptacle. With the pocket the
+  socket face is 3.0 mm from the outside and the plug goes 3.5 mm in. **Fitting the board is two moves.** Over its buttons it is 25.0 mm wide and the bay is 23.8,
+  so it cannot drop in flat: **roll it about 20° sideways**, lower it until the buttons are
+  below the pocket roof, push sideways so one button enters its pocket, then roll flat and the
+  other drops into its own. Then **slide the USB end into the sink pocket, tilted** — lift the
+  far end, push 2 mm, and drop the far end past the end stop. 17.8° is the least roll that
+  works; the bay has room for 26°.
+  A **12 × 6.2 mm stadium** opening for the USB-C plug — round ends, like the
   socket and like any commercial port cut-out. It is derived from the receptacle (9 × 3.2 mm on
   top of the 1.6 mm PCB) plus 1.5 mm all round, centred on the socket rather than guessed.
   Outside, the wall is dished 2 mm to a 15 × 8.2 mm stadium so the plug's moulding can seat.
-  Inside, it is hollowed 1.2 mm for the part of the socket that overhangs the board's edge by
-  0.5 mm, leaving 1.8 mm of wall between the two. The board sits hard against this wall — that is what makes the
-  plug reach the socket — so the wall is also the board's end stop.
+  Inside, the nest goes 2.7 mm deep — 0.7 mm past the board pocket — for the part of the socket
+  that overhangs the board's edge by 0.5 mm. That leaves a 0.8 mm web between the nest and the
+  outer dish: thin, but it carries nothing, it is just the ledge the plug's moulding stops on.
+  The pocket floor is also the board's end stop at this end.
 - **LED window in the lid**, a 4 × 6 mm **stadium** cut right through, over the two LEDs —
   the charger's own indicator, which lights only on USB, and the white one on GPIO35, which the
   firmware blinks — hence `CHG/TX`. Not `PWR`: on battery both LEDs are dark while the node is
@@ -77,14 +116,16 @@ re-run — do not edit the STLs.
 
 | Part | Assumed | Change in `sender_case.py` |
 |---|---|---|
+| RST / USER buttons (measured 2026-09-21) | 25.0 mm tip to tip across the board, body 4.5 × 3.5 × 2.0 mm | `BTN_SPAN`, `BTN_BODY_L`, `BTN_BODY_H` |
 | Slide switch (measured 2026-09-20) | body 15 × 5.7 × 5.5 mm, 19.5 mm over the lugs, lever 3 × 3 mm standing 4 mm proud and sweeping 6.7 mm | `SW_L`, `SW_H`, `SW_D`, `SW_LUG_L`, `SW_ACT_*`, `SW_SLOT_L` |
 | Screw terminal, KF301 2-pin, 5 mm pitch | 10.0 × 7.6 × 10.0 mm, measured 2026-09-20 | `TERM_L`, `TERM_W`, `TERM_H` |
 
 The switch is too big for a wall pocket, so it sits **inside** the case against the end wall,
 upright between two printed ribs, with a drop of hot glue. **Wire it so that pushing the lever
-up is on** — that is what the wall says. The wall is thinned to 2 mm behind a
-finger recess, and the lever passes through a vertical 7.3 mm slot in that panel — it then
-stands 2 mm proud, enough to flick. Upright beats flat: flat left only 0.8 mm over the terminal. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up and
+up is on** — that is what the wall says. There is no finger recess and no thinned panel: that
+wall is 2.4 mm, and the lever passes through a vertical 9.3 mm slot in it and stands 1.6 mm
+proud, enough to flick. Because the switch is glued rather than clamped, the slot is
+deliberately loose — set the height by eye against the slot before the glue goes off. Upright beats flat: flat left only 0.8 mm over the terminal. The terminal sits in its nest with the wire entry facing the cable hole; its screws face up and
 are reachable with the lid off. **Snip its two PCB pins off first** — the block is a
 through-hole part, and 10 mm of block plus 3.5 mm of pin does not clear the switch above it. Two
 1.2 mm reliefs in the nest floor forgive a rough snip. Solder the two wires to the pin stubs and
@@ -95,19 +136,30 @@ double, or the clamp will not hold them.
 
 ## Lettering
 
-All of it is engraved 0.6 mm, so it prints without supports and needs no second colour. The
+Depth depends on which way the face prints.
+
+**Standing faces — every wall — are cut 1.0 mm.** The perimeters simply notch inward, so depth
+costs nothing and buys a real shadow. 0.6 mm on the first print was barely readable.
+
+**The lid is cut `LID_ENGRAVE` = 0.4 mm, two layers, and no more.** Its lettered face lies on
+the bed, so a cut letter is a hole in the first layer and the plastic above it has to bridge
+across. The first print used 0.6 mm and the bridge came out rough, with a squished halo round
+each letter. Two layers is a clean shadow and barely a bridge at all. `verify_stl.py` measures
+that depth off the exported lid and refuses any other level on that face.
+
+None of it needs supports or a second colour. The
 labels are **bold**, because at a 0.4 mm nozzle an Arial regular stroke needs a 5 mm letter to
 reach one nozzle width — the first version at 3.5 mm regular (0.33 mm strokes) would not have
 shown up at all. `check()` now holds every stroke above the nozzle.
 
 | Where | Text |
 |---|---|
-| Lid, outer face | `LoRa`, and `CHG/TX` beside the window |
+| Lid, outer face (0.4 mm) | `LoRa`, and `CHG/TX` beside the window |
 | USB end wall, outside | `USB-C` |
-| Service end wall, outside | `ANT`, `REED` |
+| Service end wall, outside | `ANT` (left of its hole, over the cell bay), `REED` (under its slot) |
 | Cell-side wall, outside | `ON` above the lever slot, `OFF` below it |
 | Cell bay floor | `NCR18650B  18650` |
-| Board bay floor | `HTIT-WSL V3` |
+| Board bay floor | `HTIT-WSL V3`, along the bay under the board, between the two seats |
 
 `FACE_UP`, `FACE_NEG_Y`, `FACE_POS_Y` and `FACE_NEG_X` in the script set which way each block
 faces; get one wrong and the text comes out mirrored, so check a render before printing.
