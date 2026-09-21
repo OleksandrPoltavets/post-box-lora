@@ -19,11 +19,12 @@ from build123d import *
 
 # --- parts we house -------------------------------------------------------
 BOARD_L, BOARD_W, BOARD_H = 58.0, 22.6, 8.2   # measured 2026-09-21, no headers
-PRINT_BIAS = 0.6                              # the first print came out this much bigger than
-                                              # the model: 59.3 mm between the USB wall and the
-                                              # end stop where the model said 58.7. Subtracted
-                                              # from that one gap, so the board is held, not
-                                              # rattling. Re-measure after a print and change it.
+PRINT_BIAS = 0.0                              # the first print measured 0.6 mm bigger than the
+                                              # model, so rev 2 subtracted that from the board
+                                              # gap. The second print did NOT repeat it: the
+                                              # modelled gap was 57.9 mm for a 58.0 mm board and
+                                              # the board would not go in at all. Trust the model
+                                              # again, and put the slack in BOARD_FIT instead.
 PCB_T = 1.6                                   # bare board thickness
 USB_SOCKET_W, USB_SOCKET_H = 9.0, 3.2         # the USB-C receptacle, sitting on the PCB top
 USB_CLR = 1.5                                 # clearance around it for the plug
@@ -56,6 +57,9 @@ BTN_POCKET_D = BTN_OUT + 0.4                  # deep enough to swallow a button.
                                               # each pocket — two printed lines.
 BAT_CONN_H = 4.0                              # battery socket, on the BOTTOM face
 BAT_LEAD = 1.5                                # its wires run along the underside
+BAT_RELIEF_FLOOR = 0.8                        # the socket sits close enough to the USB end to
+                                              # reach into the sink pocket, so that pocket is
+                                              # opened downward to this height above the floor
 CELL_D, CELL_L = 18.5, 66.5                   # 18650 with tabs folded
 TERM_L, TERM_W, TERM_H = 10.0, 7.6, 10.0      # KF301 2-pin, 5 mm pitch, measured 2026-09-20
 TERM_PIN_PITCH = 5.0                          # its two PCB pins; snip them, these are the reliefs
@@ -89,6 +93,9 @@ ANT_STIFF = 15.0                              # the pigtail's first 15 mm will n
 ANT_RUN = ANT_BODY_L + ANT_STIFF              # so this much must be straight; the rest of the
                                               # 98 mm tail bends where it likes
 SW_ROOM = 9.0                                 # corner kept free at the USB end for the switch
+ANT_PASS_L, ANT_PASS_H = 6.0, 4.0             # hole through the divider beside the switch, for
+                                              # the antenna pigtail. Big enough for the coax and
+                                              # its U.FL plug (2.6 mm across) to pass by hand
 
 # --- shell ----------------------------------------------------------------
 WALL, FLOOR, LID_T = 2.4, 2.4, 3.0            # the lid is thicker so the screw heads sink flush
@@ -172,6 +179,7 @@ MARK_SIZE = 5.0                               # hole labels: bold, 0.72 mm strok
                                               # work here, not size.
 STATE_SIZE = 4.0                              # ON / OFF beside the switch: bold, 0.58 mm
 PART_SIZE = 5.0                               # part names inside the bays: bold, 0.73 mm
+PART_RAISE = 3 * LAYER                        # the board name is RAISED, not cut — see base()
 BOLD_STEM = 0.145                             # Arial bold stem width, as a fraction of size
 THIN_STEM = 0.095                             # Arial regular, same
 
@@ -192,6 +200,9 @@ ant_cz = FLOOR + INNER_H / 2
 REED_Z = FLOOR + 6.0
 reed_label_cz = R_EDGE + 0.5 + MARK_SIZE / 2
 reed_label_cx = term_cx - 2.5
+# antenna pass-through: hard into the USB-end corner of the divider, beside the switch and
+# short of the rib that holds the cell off that corner
+ant_pass_cy = -INNER_L / 2 + 0.5 + ANT_PASS_L / 2
 # switch: upright on the cell-side wall, in the free corner at the USB end
 sw_cy = -INNER_L / 2 + SW_ROOM / 2
 sw_z0 = FLOOR + 0.5                           # switch body runs upward from here
@@ -223,9 +234,9 @@ led_cy = None   # set below, once board_cy is known
 # The sink pocket is as wide as the board OVER ITS BUTTONS, not just the PCB: the buttons sit
 # close to the USB end, so part of one can end up inside the sink.
 SINK_W = max(BOARD_W, BTN_SPAN) + 0.6
-BOARD_FIT = 0.5                               # slack we want in the finished PRINT, not in the
-                                              # model — PRINT_BIAS is taken off again below, so
-                                              # the modelled gap is smaller than the board
+BOARD_FIT = 0.8                               # slack between the board's far end and the stop.
+                                              # 0.5 mm was too mean once the bias went away: the
+                                              # board has to drop in past the stop, not slide
 stop_face = board_cy + BOARD_L / 2 + BOARD_FIT - PRINT_BIAS
 # terminal: hard against the back of the stop
 term_cy = stop_face + 2.0 + TERM_W / 2
@@ -374,6 +385,13 @@ def base():
     sink_z1 = FLOOR + BOARD_POST_H + PCB_T + USB_SOCKET_H + 0.6
     p -= Pos(board_cx, -INNER_L / 2 - BOARD_SINK / 2, (sink_z0 + sink_z1) / 2) * Box(
         SINK_W, BOARD_SINK, sink_z1 - sink_z0)
+    # The battery socket and its plug sit on the board's UNDERSIDE, near the USB end, so they
+    # land inside the sink pocket and foul its floor. Take that floor down to just above the
+    # case floor over the width of the PCB. Nothing bears on it: the board lies on the seats,
+    # and the outer END_WALL - BOARD_SINK of wall is untouched.
+    bat_z0 = FLOOR + BAT_RELIEF_FLOOR
+    p -= Pos(board_cx, -INNER_L / 2 - BOARD_SINK / 2, (bat_z0 + sink_z0) / 2) * Box(
+        BOARD_W + 0.6, BOARD_SINK, sink_z0 - bat_z0)
     # and a deeper nest inside it for the part of the socket that overhangs the board edge
     p -= Pos(board_cx, -INNER_L / 2 - USB_NEST_D / 2, usb_z) * oval_hole(
         USB_SOCKET_W + 1.2, USB_SOCKET_H + 1.2, USB_NEST_D)
@@ -385,14 +403,25 @@ def base():
     for sy, face in ((1, OUT_L / 2), (-1, INNER_L / 2)):
         p -= Pos(ant_cx, face - sy * ANT_WASHER_T / 2, ant_cz) * Rot(90, 0, 0) * Cylinder(
             ANT_WASHER_D / 2, ANT_WASHER_T)
+    # pass-through in the divider beside the switch, at the USB end. The antenna pigtail comes
+    # off the SMA at the service end, runs along the cell bay, through here, and under the board
+    # to its socket, which is at the board's USB end. It sits below the board, and stops
+    # ANT_PASS_CLEAR short of the button pocket cut into the same divider from the other side.
+    p -= Pos(cell_cx + BAY_W / 2 + DIVIDER / 2, ant_pass_cy, FLOOR + ANT_PASS_H / 2) * Box(
+        DIVIDER + 0.4, ANT_PASS_L, ANT_PASS_H)
+
     # rib that keeps the cell out of the switch's corner
     p += Pos(cell_cx, cell_cy - CELL_L / 2 - 1.5, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
     # part names in the bays, so the right thing goes in the right side
     p -= Pos(cell_cx, 0, FLOOR - ENGRAVE) * Rot(0, 0, 90) * engrave(
         "NCR18650B  18650", PART_SIZE, ENGRAVE * 2)
-    p -= Pos(board_cx, board_cy, FLOOR - ENGRAVE) * Rot(0, 0, 90) * engrave(
-        "HTIT-WSL V3", PART_SIZE, ENGRAVE * 2)
+    # the board name stands PROUD of the floor instead of being cut into it. Cut, it is a
+    # groove in the top of the first layers and reads as a shadow you cannot see; raised, the
+    # nozzle draws the letters themselves. Nothing rests on the floor here — the board lies on
+    # the two seats, BOARD_POST_H above it.
+    p += Pos(board_cx, board_cy, FLOOR) * Rot(0, 0, 90) * engrave(
+        "HTIT-WSL V3", PART_SIZE, PART_RAISE)
 
     # labels beside each opening, on the outside walls
     # each label sits clear of its opening: below the two big recesses, above the reed slot
@@ -556,6 +585,11 @@ def check():
         ("ON / OFF fit the flat part of the wall",
          (OUT_L / 2 - R_SIDE) - (abs(sw_cy) + text_width("OFF", STATE_SIZE) / 2), 0.4),
         ("part names thick enough to print", PART_SIZE * BOLD_STEM - NOZZLE, 0.05),
+        # the board name is raised, so what matters is that the board still clears it
+        ("raised board name clears the board underside", BOARD_POST_H - PART_RAISE, 1.0),
+        ("raised board name is a whole number of layers",
+         0.01 - abs(PART_RAISE / LAYER - round(PART_RAISE / LAYER)), 0.0),
+        ("raised board name tall enough to feel", PART_RAISE - 2 * LAYER, 0.0),
         ("logo thick enough to print", LOGO_SIZE * THIN_STEM - NOZZLE, 0.05),
         ("thinnest printed wall is two lines wide", min(WALL, DIVIDER, 2.0) - 2 * NOZZLE, 0.4),
         ("REED label sits below the washer seat",
@@ -716,6 +750,23 @@ def check():
          (OUT_W / 2 - R_SIDE) - (board_cx + (USB_W + 3.0) / 2), 0.4),
         ("wall outside the USB recess", END_WALL - 3.0, 1.0),
         ("floor under the USB recess", usb_z - (USB_H + 2.0) / 2 - FLOOR, 0.4),
+
+        # battery socket relief, cut down out of the sink pocket floor
+        ("battery relief deep enough for the socket and its plug",
+         (FLOOR + BOARD_POST_H - 0.3) - (FLOOR + BAT_RELIEF_FLOOR) - BAT_CONN_H, 0.3),
+        ("floor left under the battery relief", BAT_RELIEF_FLOOR, 0.6),
+        ("battery relief no wider than the sink pocket", SINK_W - (BOARD_W + 0.6), 0.0),
+        ("wall left outside the battery relief", END_WALL - BOARD_SINK, 3.0),
+
+        # antenna pass-through in the divider
+        ("antenna pass takes the coax plug", min(ANT_PASS_L, ANT_PASS_H) - 2.6, 1.0),
+        ("antenna pass stays under the board", (FLOOR + BOARD_POST_H) - (FLOOR + ANT_PASS_H), 1.0),
+        ("divider left between the pass and the button pocket",
+         btn_z0 - (FLOOR + ANT_PASS_H), 3 * NOZZLE),
+        ("antenna pass beside the switch, inside the bay",
+         (ant_pass_cy - ANT_PASS_L / 2) - (-INNER_L / 2), 0.4),
+        ("antenna pass clear of the cell's end rib",
+         (cell_cy - CELL_L / 2 - 2.5) - (ant_pass_cy + ANT_PASS_L / 2), 0.4),
     ]
     for label, value, lo in checks:
         good = value >= lo

@@ -94,9 +94,28 @@ want("seat starts about 9 mm in from the USB end",
 # the board's USB end really has a pocket to slide into
 sink_y = -C.INNER_L / 2 - C.BOARD_SINK / 2
 sink = mesh.contains([[C.board_cx, sink_y, C.FLOOR + C.BOARD_POST_H + C.PCB_T / 2],
-                      [C.board_cx, sink_y, C.FLOOR + 1.0]])
+                      [C.board_cx, sink_y, C.FLOOR + C.BAT_RELIEF_FLOOR + 1.0],
+                      [C.board_cx, sink_y, C.FLOOR + C.BAT_RELIEF_FLOOR / 2],
+                      [C.board_cx + C.BOARD_W / 2 + 1.5, sink_y, C.FLOOR + 1.5]])
 want("board pocket is open in the USB end wall", not bool(sink[0]))
-want("wall below the board pocket is solid", bool(sink[1]))
+# the battery socket hangs off the underside here, so the pocket floor is cut away for it
+want("battery relief is open below the board pocket", not bool(sink[1]))
+want("floor left under the battery relief", bool(sink[2]))
+want("wall beside the battery relief is solid", bool(sink[3]))
+
+# the antenna pigtail passes through the divider beside the switch
+div_x = C.cell_cx + C.BAY_W / 2 + C.DIVIDER / 2
+passes = mesh.contains([[div_x, C.ant_pass_cy, C.FLOOR + C.ANT_PASS_H / 2],
+                        [div_x, C.ant_pass_cy, C.FLOOR + C.ANT_PASS_H + 0.6],
+                        [div_x, C.ant_pass_cy + C.ANT_PASS_L / 2 + 2.0,
+                         C.FLOOR + C.ANT_PASS_H / 2]])
+want("antenna pass is open through the divider", not bool(passes[0]))
+want("divider is solid above the antenna pass", bool(passes[1]))
+want("divider is solid past the antenna pass", bool(passes[2]))
+
+# the board name stands proud of the bay floor instead of being cut into it
+name = mesh.contains([[C.board_cx, C.board_cy, C.FLOOR - 0.3]])
+want("board name is not cut into the bay floor", bool(name[0]))
 
 # the button pockets are really cut into both bay walls, and only there
 btn_y = C.board_cy - C.BOARD_L / 2 + (C.btn_y0 + C.btn_y1) / 2

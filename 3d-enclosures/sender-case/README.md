@@ -35,11 +35,22 @@ re-run — do not edit the STLs.
   straight run and runs out to the bay wall. It presses 11 mm of the board's straight end edge;
   past the PCB's 3 mm rounded corner it presses nothing, but it braces the wall and it is what
   the screw terminal butts against.
-- **The end stop is modelled 0.1 mm short of the board on purpose.** The first print measured
-  59.3 mm from the USB wall to the stop where the model said 58.7, so this printer puts
-  `PRINT_BIAS = 0.6` mm on that gap. `BOARD_FIT` is the slack we want in the *print* (0.5 mm),
-  and the bias is taken off again when the model is built. Measure that gap after a print and
-  change `PRINT_BIAS`; change nothing else.
+- **`PRINT_BIAS` is back to 0 and the slack is real.** The first print measured 59.3 mm from
+  the USB wall to the stop where the model said 58.7, so rev 2 took that 0.6 mm off the gap.
+  The second print did not repeat the bias: the modelled gap was 57.9 mm for a 58.0 mm board
+  and **the board would not go in at all**. So `PRINT_BIAS = 0.0` — trust the model — and
+  `BOARD_FIT = 0.8` mm, which is the slack the board really gets. It has to drop in past the
+  stop, not slide under it, so 0.5 mm was too mean. Measure the printed gap and, if this
+  printer starts biasing again, change `PRINT_BIAS`; change nothing else.
+- **The USB-C wall is cut away under the board for the battery socket.** That socket is on the
+  **underside**, close enough to the USB end that it reaches into the sink pocket. The pocket
+  floor is therefore taken down to `BAT_RELIEF_FLOOR` = 0.8 mm above the case floor, over the
+  width of the PCB. Nothing bears on it, and the outer 3.5 mm of end wall is untouched.
+- **A 6 x 4 mm hole goes through the divider beside the switch**, at the USB end, below the
+  board. The antenna pigtail comes off the SMA at the service end, runs down the cell bay,
+  through this hole and under the board to the board's own antenna socket, which is at the USB
+  end. It stops 1.2 mm short of the button pocket cut into the same divider from the other
+  side, so the divider is whole between the two.
 - Board sits on **two 5.5 mm shelves**, one each side, running from under its flat pad strip out
   to the bay wall. They are one piece joined to the wall, not a thin rail with a separate rib beside it: the slicer then prints a shelf instead
   of four islands split by 0.4 mm slots. They touch the board only over the outer 1.9 mm — the
@@ -137,6 +148,11 @@ double, or the clamp will not hold them.
 ## Lettering
 
 Depth depends on which way the face prints.
+
+**The board name in its bay is RAISED, not cut.** Cut into the bay floor it is a groove in the
+top of the first layers, and the first two prints showed it barely reads. Raised `PART_RAISE`
+= 0.6 mm (three layers) the nozzle draws the letters themselves, which is legible. The board
+lies on the seats 5.5 mm above, so the letters touch nothing. The cell-bay name is still cut.
 
 **Standing faces — every wall — are cut 1.0 mm.** The perimeters simply notch inward, so depth
 costs nothing and buys a real shadow. 0.6 mm on the first print was barely readable.
