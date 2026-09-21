@@ -120,9 +120,19 @@ want("USB end wall is whole beside the antenna pass",
 want("divider is solid past the antenna pass", bool(passes[3]))
 want("divider is full height past the antenna pass", bool(passes[4]))
 
-# the board name stands proud of the bay floor instead of being cut into it
+# the board name stands proud of the bay floor instead of being cut into it. Probe a grid
+# over the letter block: some points land in a stroke and some between letters, so what we
+# assert is that SOME are solid at letter height and NONE are solid above the letters.
 name = mesh.contains([[C.board_cx, C.board_cy, C.FLOOR - 0.3]])
 want("board name is not cut into the bay floor", bool(name[0]))
+half = C.text_width("HTIT-WSL V3", C.PART_SIZE) / 2
+grid_y = [C.board_cy - half + i * (2 * half) / 60 for i in range(61)]
+grid_x = [C.board_cx + dx for dx in (-1.5, -0.5, 0.5, 1.5)]
+at_letters = mesh.contains([[x, y, C.FLOOR + C.PART_RAISE / 2] for y in grid_y for x in grid_x])
+above = mesh.contains([[x, y, C.FLOOR + C.PART_RAISE + 0.4] for y in grid_y for x in grid_x])
+want("board name really stands proud of the floor", int(sum(at_letters)) > 0,
+     f"{int(sum(at_letters))} of {len(at_letters)} probes land in a letter stroke")
+want("nothing above the raised board name", not any(above))
 
 # the button pockets are really cut into both bay walls, and only there
 btn_y = C.board_cy - C.BOARD_L / 2 + (C.btn_y0 + C.btn_y1) / 2
