@@ -103,6 +103,17 @@ want("battery relief is open below the board pocket", not bool(sink[1]))
 want("floor left under the battery relief", bool(sink[2]))
 want("wall beside the battery relief is solid", bool(sink[3]))
 
+# THE CELL AGAINST THE CLOSED LID, as an exact solid intersection.
+# Probing points is not enough here: the lid lip bit 1.0 mm into the cell's far end for three
+# prints and every point probe missed it, because the cell only reaches under the lip over its
+# last 2 mm. build123d answers it exactly. The lid is modelled at z = 0 on the base's rim, so
+# it has to be lifted by BASE_H to sit where it closes.
+cell = (C.Pos(C.cell_cx, C.cell_cy, C.FLOOR + C.CELL_D / 2)
+        * C.Rot(90, 0, 0) * C.Cylinder(C.CELL_D / 2, C.CELL_L))
+clash = cell & (C.Pos(0, 0, C.BASE_H) * C.lid())
+vol = clash.volume if clash.volume else 0.0
+want("the closed lid never touches the cell", vol < 0.01, f"overlap {vol:.2f} mm3")
+
 # the antenna pigtail passes through the divider beside the switch
 div_x = C.cell_cx + C.BAY_W / 2 + C.DIVIDER / 2
 past_y = C.ant_pass_cy + C.ANT_PASS_L / 2 + 1.5

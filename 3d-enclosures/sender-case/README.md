@@ -146,6 +146,19 @@ run them to the board.
 Its clamp takes 22–14 AWG, far thicker than a reed lead. Tin the reed wire ends or fold them
 double, or the clamp will not hold them.
 
+## The lid lip is notched over the cell
+
+The cell's far end reaches y 37.75; the lip's inner face at that end is at y 35.70. So the
+cell's **last 2 mm lie under the service-end band of the lip**, and its top (z 20.90) is
+1.00 mm above the lip's bottom (z 19.90). The lip bit into the battery, and nothing caught it:
+the old clearance check tested the **side** lip, along the cell's length, and never the **end**
+lip. `CELL_LIP_NOTCH` = 1.5 mm now comes off the lip's bottom over the cell bay there, leaving
+1.5 mm of lip and 0.5 mm of air over the cell. The rest of the ring still guides the lid on.
+
+`verify_stl.py` now intersects the cell with the closed lid as **solids**, not as point probes.
+Point probes missed this for three prints, because the cell only reaches under the lip over
+2 mm of its 66.5 mm.
+
 ## Lettering
 
 Depth depends on which way the face prints.

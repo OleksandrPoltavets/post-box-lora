@@ -123,6 +123,12 @@ BASE_H = FLOOR + INNER_H
 
 # --- lid fit --------------------------------------------------------------
 LIP_H, LIP_GAP = 3.0, 0.25
+CELL_LIP_NOTCH = 1.5                          # The cell's far end runs PAST the lip's inner
+                                              # face at the service end, and its top is 1.0 mm
+                                              # above the lip's bottom, so the lip bit into it.
+                                              # This much comes off the lip's bottom over the
+                                              # cell bay there. The old check only tested the
+                                              # SIDE lip and never saw it.
 BOARD_POST_H = BAT_CONN_H + BAT_LEAD          # stands the board over its battery plug
 # the rails press the PCB's own top face, not the top of its tallest component
 PRESS_PAD_H = INNER_H - BOARD_POST_H - PCB_T - 0.3
@@ -468,6 +474,10 @@ def lid():
     p += Pos(0, 0, -LIP_H / 2) * Box(INNER_W - 2 * LIP_GAP, INNER_L - 2 * LIP_GAP, LIP_H)
     p -= Pos(0, 0, -LIP_H / 2) * Box(INNER_W - 2 * LIP_GAP - 2 * WALL,
                                      INNER_L - 2 * LIP_GAP - 2 * WALL, LIP_H)
+    # notch for the cell's far end, in the service-end band of the lip, over the cell bay only.
+    # The rest of the ring still guides the lid on.
+    p -= Pos(cell_cx, INNER_L / 2, -LIP_H + CELL_LIP_NOTCH / 2) * Box(
+        BAY_W + 2.0, 2 * (LIP_GAP + WALL) + 2.0, CELL_LIP_NOTCH)
     # rails press the board's bare long edges; they clear the USB socket in the middle
     if PRESS_PAD_H > 0.4:
         for sx in (-1, 1):
@@ -749,10 +759,17 @@ def check():
         ("cell clears the lid", INNER_H - CELL_D, 0.4),
         # the lip narrows the top 3 mm of the cavity by a wall each side; the cell is round,
         # so what matters is how wide it still is at that height
+        # the SIDE lip, along the cell's length
         ("cell clears the lid lip",
          (cell_cx - math.sqrt(max(0.0, (CELL_D / 2) ** 2
                                   - (FLOOR + INNER_H - LIP_H - FLOOR - CELL_D / 2) ** 2)))
          - (-(INNER_W / 2 - LIP_GAP - WALL)), 0.4),
+        # and the END lip, which the cell's far end runs under — this is what the notch is for
+        ("notched lip clears the cell's far end",
+         (BASE_H - LIP_H + CELL_LIP_NOTCH) - (FLOOR + CELL_D), 0.4),
+        ("lip left above the cell notch", LIP_H - CELL_LIP_NOTCH, 1.0),
+        ("the cell really does reach under the end lip",
+         (cell_cy + CELL_L / 2) - (INNER_L / 2 - LIP_GAP - WALL), 0.0),
         ("switch ribs clear the lid lip",
          (FLOOR + INNER_H - LIP_H) - (sw_z0 + SW_L + 1.0), 0.4),
         ("cell held between the wall and its rib",
