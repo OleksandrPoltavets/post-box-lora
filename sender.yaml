@@ -1,9 +1,54 @@
-# Sender v0 (AXP-194): Heltec Wireless Stick Lite V3.2 (ESP32-S3FN8 + SX1262, 868 MHz).
-# Bench test only: USB powered, no Wi-Fi, one test packet every 10 s.
+# Post box node (AXP-194) — Heltec Wireless Stick Lite V3.2 (ESP32-S3FN8 + SX1262, 868 MHz).
+# Battery powered, deep sleep between events. Measured ≤ 10 uA asleep (AXP-192).
 # Pins: docs/hardware/README.md. Never power this board without the IPEX antenna fitted.
+#
+# Wiring: reed switch between GPIO4 and GND. The contact is OPEN at rest, so the
+# internal pull-up burns nothing; the flap arriving closes it and pulls GPIO4 low.
+#
+# What it sends:
+#   reed wake  -> {"node_id":"postbox","seq":N,"event":"flap","vbat_mV":...}
+#   timer wake -> {"node_id":"postbox","seq":N,"event":"heartbeat","vbat_mV":...,"uptime_s":...}
+#   power-on / brown-out -> nothing. A slammed door must not look like a letter.
+
+substitutions:
+  reed_pin: GPIO4       # GPIO2-7 are the free RTC/ADC1 pins. Not GPIO3: strapping pin on the S3.
 
 esphome:
   name: post-box-sender
+  on_boot:
+    priority: -100
+    then:
+      - lambda: id(wake_cause) = (int) esp_sleep_get_wakeup_cause();
+
+      # Reed wake. Only send if the contact is still closed — with INVERT_WAKEUP a
+      # jammed flap sleeps and wakes again on release, and that release must be silent.
+      - if:
+          condition:
+            lambda: 'return id(wake_cause) == ESP_SLEEP_WAKEUP_EXT0 && id(reed).state;'
+          then:
+            - script.execute:
+                id: transmit
+                event: flap
+
+      # Timer wake: the "I am still alive" packet, with the battery curve on it.
+      - if:
+          condition:
+            lambda: 'return id(wake_cause) == ESP_SLEEP_WAKEUP_TIMER;'
+          then:
+            - script.execute:
+                id: transmit
+                event: heartbeat
+
+      - wait_until:
+          condition:
+            not:
+              script.is_running: transmit
+          timeout: 10s
+
+      - script.execute: power_down
+      - deep_sleep.enter:
+          id: sleeper
+          sleep_duration: 12h
 
 esp32:
   board: heltec_wifi_lora_32_V3
@@ -14,17 +59,50 @@ logger:
   # USB goes through a CP2102 on UART0, not the S3's native USB.
   hardware_uart: UART0
 
+# No wifi / api / ota: the node is a radio, not a Wi-Fi device. The receiver
+# does all the talking to Home Assistant.
+
+deep_sleep:
+  id: sleeper
+  wakeup_pin:
+    number: ${reed_pin}
+    mode:
+      input: true
+      pullup: true
+    inverted: true          # contact closed = LOW = wake
+    allow_other_uses: true
+  # A letter can hold the flap open. INVERT_WAKEUP sleeps anyway and wakes on the
+  # release instead, so a jam costs one extra silent wake, not a flat battery.
+  wakeup_pin_mode: INVERT_WAKEUP
+
 globals:
   - id: seq
     type: uint32_t
+    restore_value: true
     initial_value: "0"
+  - id: wake_cause
+    type: int
+    restore_value: false
+    initial_value: "0"
+
+binary_sensor:
+  - platform: gpio
+    id: reed
+    pin:
+      number: ${reed_pin}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+      allow_other_uses: true
 
 spi:
   clk_pin: GPIO9
   mosi_pin: GPIO10
   miso_pin: GPIO11
 
-# Must match receiver.yaml. Bench values; final SF/BW/power come from AXP-195.
+# Must match receiver.yaml. SF7/125 kHz decided by the range test (docs/range-test.md);
+# the lowest safe TX power is still open (AXP-195).
 sx126x:
   id: lora
   hw_version: sx1262
@@ -41,16 +119,20 @@ sx126x:
   coding_rate: CR_4_5
   sync_value: [0x14, 0x24]
   crc_enable: true
-  # 14 dBm = EU limit on 868.1 MHz (25 mW ERP, 1 % duty; one SF7 packet per 10 s is ~0.6 %).
   pa_power: 14
   rx_start: false
 
-# Battery: VBAT = V_ADC x 4.9. ADC_Ctrl (GPIO37) LOW switches the divider on
-# (bench check, docs/hardware/README.md); keep it HIGH between samples.
+# ADC_Ctrl (GPIO37) LOW switches the divider on; HIGH switches it off.
 output:
   - platform: gpio
     id: adc_ctrl
     pin: GPIO37
+  - platform: gpio
+    id: vext_ctrl
+    pin: GPIO36
+  - platform: gpio
+    id: led
+    pin: GPIO35
 
 sensor:
   - platform: adc
@@ -61,8 +143,10 @@ sensor:
       - multiply: 4.9
     update_interval: never
 
-interval:
-  - interval: 10s
+script:
+  - id: transmit
+    parameters:
+      event: string
     then:
       - output.turn_off: adc_ctrl
       - delay: 10ms
@@ -72,9 +156,41 @@ interval:
           data: !lambda |-
             id(seq) += 1;
             int mv = isnan(id(vbat).state) ? 0 : (int) (id(vbat).state * 1000);
-            char buf[96];
-            int n = snprintf(buf, sizeof(buf),
-                "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"test\",\"vbat_mV\":%d}",
-                (unsigned) id(seq), mv);
+            char buf[128];
+            int n;
+            if (event == "heartbeat") {
+              n = snprintf(buf, sizeof(buf),
+                  "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"heartbeat\",\"vbat_mV\":%d,\"uptime_s\":%u}",
+                  (unsigned) id(seq), mv, (unsigned) (millis() / 1000));
+            } else {
+              n = snprintf(buf, sizeof(buf),
+                  "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"%s\",\"vbat_mV\":%d}",
+                  (unsigned) id(seq), event.c_str(), mv);
+            }
             ESP_LOGI("post", "send %s", buf);
             return std::vector<uint8_t>(buf, buf + n);
+      # One short blink so a person standing at the box can see it fired.
+      - output.turn_on: led
+      - delay: 60ms
+      - output.turn_off: led
+
+  # Gotchas: docs/hardware/README.md "Deep-sleep gotchas". The radio must go to
+  # COLD sleep (~0.6 uA); warm sleep is ~600 uA and would dominate everything.
+  - id: power_down
+    then:
+      - sx126x.set_mode_sleep:
+          cold: true
+      - output.turn_on: vext_ctrl
+      - output.turn_on: adc_ctrl
+      - output.turn_off: led
+      - lambda: |-
+          const gpio_num_t quiet[] = {
+            GPIO_NUM_8, GPIO_NUM_9, GPIO_NUM_10, GPIO_NUM_11,   // LoRa CS, CLK, MOSI, MISO
+            GPIO_NUM_12, GPIO_NUM_13, GPIO_NUM_14,              // LoRa RST, BUSY, DIO1
+            GPIO_NUM_43, GPIO_NUM_44,                           // UART0 TX, RX -> CP2102
+          };
+          for (gpio_num_t p : quiet) {
+            gpio_set_direction(p, GPIO_MODE_DISABLE);
+            gpio_pullup_dis(p);
+            gpio_pulldown_dis(p);
+          }

@@ -33,15 +33,15 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **The case is printed lid-down.** Both STLs export print-side-down, so a slicer that drops them on the bed is already right. In the first layer the lid's lettering reads **mirrored** — if it reads normally the lid is upside down and its plate is floating 13 mm on two fins.
 - **SX1262 on Heltec V3:** `tcxo_voltage: 1.8V`, `rf_switch: true` (DIO2), SPI pins CS 8, CLK 9, MOSI 10, MISO 11, RST 12, BUSY 13, DIO1 14. 868 MHz EU band.
 - **Reed geometry is rest-open:** magnet on the flap, reed on the fixed wall where the flap arrives when pushed. A closed contact at rest costs ~70 µA through the pull-up — half the sleep budget.
-- **Wake pin:** use GPIO 2–7 (RTC-capable, ADC1, free on both boards). Taken: 0 PRG, 1 battery ADC, 8–14 LoRa, 15/16 32 kHz crystal, 19/20 USB, 35 LED, 36 Vext, 37 ADC_Ctrl, and 17/18/21 OLED on the receiver.
+- **Wake pin: GPIO4** (`sender.yaml`, 2026-09-22). GPIO 2–7 are the RTC-capable, ADC1, free pins; **not GPIO3**, a strapping pin on the S3. Reed wired GPIO4 to GND, internal pull-up, contact open at rest. Taken: 0 PRG, 1 battery ADC, 8–14 LoRa, 15/16 32 kHz crystal, 19/20 USB, 35 LED, 36 Vext, 37 ADC_Ctrl, and 17/18/21 OLED on the receiver.
 - **Battery reading on the sender:** GPIO1, VBAT = V_ADC × 4.9. GPIO37 (`ADC_Ctrl`) switches the divider on only while sampling: **LOW = on, HIGH = off** on our Stick Lite V3.2 (bench 2026-09-18). "Off" still leaks ~1.5 µA at 4.0 V — see `docs/hardware/README.md`.
 - **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
 - **Send `flap` only when `wakeup_cause == ext`.** A slammed door can brown out the ESP32; a plain boot must stay silent. The tabbed cell removes the spring-contact bounce, so the ~1000 µF reservoir capacitor is **dropped** (2026-09-20) — add it only if a slam ever produces a false `flap`.
-- **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
+- **Heartbeat every 12 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged. A `flap` restarts that clock, which is wanted: traffic is proof of life.
 - **Deep-sleep current is measured: ≤ 10 µA** (AXP-192, 2026-09-22, cell only, `sender-sleep-test.yaml`). Read it as "under ~20 µA" — the `RM113D` has no µA range and that is one count. Against 3350 mAh and a 147 µA ≈ 2.3 years budget, that is ~10× of headroom. The gotchas were applied together, chiefly the SX1262 **cold** sleep (~0.6 µA versus ~600 µA warm): `docs/hardware/README.md` § "Deep-sleep measurement".
 
 ## Open decisions
-- **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. **The deciding number is in: ESPHome deep-sleeps at ≤ 10 µA** (AXP-192, 2026-09-22), so there is no power argument left for RadioLib. Confirm and close. The receiver is ESPHome either way (AXP-193).
+- **AXP-194 is settled: ESPHome.** `sender.yaml` is the node firmware and compiles (2026-09-22). RadioLib had one argument, power, and ≤ 10 µA removed it. Still to validate on the bench: one `flap` per reed wake, a jammed flap staying quiet, a plain boot staying silent.
 - **Radio parameters — AXP-195.** First run done 2026-09-18 (`docs/range-test.md`): SF7 / 125 kHz at 14 dBm, closed box on floor 0 to the shelf on floor 2, 87/87 packets, RSSI avg −60 dBm, SNR +12 dB — ~55 dB of margin. SF7 / 125 kHz stays. Still open: the lowest TX power that keeps a safe margin.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
 
@@ -58,7 +58,7 @@ Shared by sender and receiver — change both together.
 
 ## Layout & build
 `receiver.yaml` works on the bench (2026-09-18). Layout:
-- `receiver.yaml`, `sender.yaml` — ESPHome configs (or `sender/` for a RadioLib sketch if AXP-194 picks that).
+- `receiver.yaml` — ESPHome receiver. `sender.yaml` — **the node firmware**: reed wake on GPIO4 sends `flap`, a 12 h timer sends `heartbeat`, a plain boot sends nothing; then cold-sleeps the radio and deep-sleeps.
 - `sender-sleep-test.yaml` — AXP-192 only: boot, one packet, radio **cold** sleep, deep sleep 10 min. Not the node firmware. Compiles (2026-09-22).
 - **`receiver.yaml` is also deployed** as `/opt/esphome/config/post-box-receiver.yaml` on `axp-server` (ESPHome Device Builder), with `post_box_receiver_api_key` in that folder's `secrets.yaml`. Edit here first, then copy it there; the two copies can drift.
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
