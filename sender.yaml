@@ -22,6 +22,24 @@ esphome:
     then:
       - lambda: id(wake_cause) = (int) esp_sleep_get_wakeup_cause();
 
+      # Power-on says nothing on the radio, which leaves the switch with no
+      # feedback at all. Three slow blinks mean "alive, going to sleep" — the
+      # only way to tell a working node from a dead one at the box. A packet
+      # blinks once, so the two are not confusable.
+      - if:
+          condition:
+            lambda: |-
+              return id(wake_cause) != ESP_SLEEP_WAKEUP_EXT0 &&
+                     id(wake_cause) != ESP_SLEEP_WAKEUP_TIMER;
+          then:
+            - repeat:
+                count: 3
+                then:
+                  - output.turn_on: led
+                  - delay: 120ms
+                  - output.turn_off: led
+                  - delay: 180ms
+
       # Reed wake. Only send if the contact is still closed — with INVERT_WAKEUP a
       # jammed flap sleeps and wakes again on release, and that release must be silent.
       - if:

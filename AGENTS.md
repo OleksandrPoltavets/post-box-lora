@@ -61,6 +61,7 @@ Shared by sender and receiver — change both together. **The sender half is imp
 ## Layout & build
 `receiver.yaml` works on the bench (2026-09-18). Layout:
 - `receiver.yaml` — ESPHome receiver. `sender.yaml` — **the node firmware**: reed wake on GPIO4 sends `flap`, a 12 h timer sends `heartbeat`, a plain boot sends nothing; then cold-sleeps the radio and deep-sleeps.
+- **The white GPIO35 LED is the node's only status output.** Three slow blinks = powered on, alive, sleeping. One quick blink = a packet just went out. Nothing on switch-on means no power. The red LED beside the USB socket is the charger, not ours.
 - `sender-sleep-test.yaml` — AXP-192 only: boot, one packet, radio **cold** sleep, deep sleep 10 min. Not the node firmware. Compiles (2026-09-22).
 - **`receiver.yaml` is also deployed** as `/opt/esphome/config/post-box-receiver.yaml` on `axp-server` (ESPHome Device Builder), with `post_box_receiver_api_key` in that folder's `secrets.yaml`. Edit here first, then copy it there; the two copies can drift.
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
