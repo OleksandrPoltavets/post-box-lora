@@ -45,10 +45,12 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **Radio parameters — AXP-195.** First run done 2026-09-18 (`docs/range-test.md`): SF7 / 125 kHz at 14 dBm, closed box on floor 0 to the shelf on floor 2, 87/87 packets, RSSI avg −60 dBm, SNR +12 dB — ~55 dB of margin. SF7 / 125 kHz stays. Still open: the lowest TX power that keeps a safe margin.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
 
-## Packet contract (planned, AXP-194/197)
-Shared by sender and receiver — change both together.
-- Bench test: `{node_id, seq, event: "test", vbat_mV}` every 10 s, USB powered.
+## Packet contract
+Shared by sender and receiver — change both together. **The sender half is implemented and bench-tested** (`sender.yaml`, 2026-09-22); the receiver half is AXP-197.
 - Node: `{node_id, seq, event: "flap", vbat_mV}` on reed wake; `{node_id, seq, event: "heartbeat", vbat_mV, uptime_s}` on timer wake. The receiver adds `rssi`/`snr`.
+- Bench test: `{node_id, seq, event: "test", vbat_mV}` every 10 s, USB powered — `sender-sleep-test.yaml` sends one of these per wake.
+- `seq` survives deep sleep (ESPHome `restore_value`), so a gap at the receiver means a lost packet, not a reboot.
+- **`uptime_s` is always 0 and should go.** Every wake is a fresh boot, so it measures the 0.4 s since this boot, not the node's life. Decide before AXP-197 fixes the receiver around it: drop the field, or replace it with a wake counter, which would actually carry information. Change `sender.yaml` and the receiver together.
 
 ## Home Assistant side (AXP-196)
 - The receiver only reports raw packets. Latching, notification, and alerts live in HA, so logic changes need no reflash.
