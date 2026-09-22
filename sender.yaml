@@ -12,6 +12,8 @@
 
 substitutions:
   reed_pin: GPIO4       # GPIO2-7 are the free RTC/ADC1 pins. Not GPIO3: strapping pin on the S3.
+  # Override for bench validation, e.g. `esphome run sender.yaml -s heartbeat_interval 2min`.
+  heartbeat_interval: 12h
 
 esphome:
   name: post-box-sender
@@ -48,7 +50,7 @@ esphome:
       - script.execute: power_down
       - deep_sleep.enter:
           id: sleeper
-          sleep_duration: 12h
+          sleep_duration: ${heartbeat_interval}
 
 esp32:
   board: heltec_wifi_lora_32_V3
@@ -139,6 +141,7 @@ sensor:
     id: vbat
     pin: GPIO1
     attenuation: 12db
+    samples: 4
     filters:
       - multiply: 4.9
     update_interval: never
@@ -148,8 +151,11 @@ script:
     parameters:
       event: string
     then:
+      # The 390k/100k divider is a slow source. 10 ms was not enough: the first
+      # bench run read 4145 -> 3944 -> 3743 mV on consecutive wakes with the cell
+      # held at a steady 4.14 V by USB. Give it 200 ms and average four samples.
       - output.turn_off: adc_ctrl
-      - delay: 10ms
+      - delay: 200ms
       - component.update: vbat
       - output.turn_on: adc_ctrl
       - sx126x.send_packet:
