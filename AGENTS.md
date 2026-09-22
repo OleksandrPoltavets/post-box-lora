@@ -41,7 +41,7 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **Deep-sleep current is measured: ≤ 10 µA** (AXP-192, 2026-09-22, cell only, `sender-sleep-test.yaml`). Read it as "under ~20 µA" — the `RM113D` has no µA range and that is one count. Against 3350 mAh and a 147 µA ≈ 2.3 years budget, that is ~10× of headroom. The gotchas were applied together, chiefly the SX1262 **cold** sleep (~0.6 µA versus ~600 µA warm): `docs/hardware/README.md` § "Deep-sleep measurement".
 
 ## Open decisions
-- **AXP-194 is settled: ESPHome.** `sender.yaml` is the node firmware and compiles (2026-09-22). RadioLib had one argument, power, and ≤ 10 µA removed it. Still to validate on the bench: one `flap` per reed wake, a jammed flap staying quiet, a plain boot staying silent.
+- **AXP-194 is closed: ESPHome.** `sender.yaml` is the node firmware, bench-validated 2026-09-22 (see Validation). RadioLib had one argument, power, and ≤ 10 µA removed it.
 - **Radio parameters — AXP-195.** First run done 2026-09-18 (`docs/range-test.md`): SF7 / 125 kHz at 14 dBm, closed box on floor 0 to the shelf on floor 2, 87/87 packets, RSSI avg −60 dBm, SNR +12 dB — ~55 dB of margin. SF7 / 125 kHz stays. Still open: the lowest TX power that keeps a safe margin.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
 
@@ -71,6 +71,12 @@ Shared by sender and receiver — change both together.
 - Compile before claiming a config works. Flash only with the antenna fitted.
 - Bench link: packets received with sequence numbers contiguous, RSSI/SNR logged.
 - Node: reed wake sends exactly one `flap`; a held-open flap does not loop; a power-bounce reboot sends nothing; heartbeat arrives on schedule; sleep current measured and recorded.
+- **Node validation passed on the bench, 2026-09-22**, reed on GPIO4 to GND, `sender.yaml`, serial log on USB:
+  - quick magnet touch → one `flap`, and the release wake 1.3 s later was silent;
+  - magnet held 29 s → one `flap` when it closed, nothing during the hold, nothing on release;
+  - RST button → silent, as is the boot after flashing;
+  - heartbeat on schedule (run with `-s heartbeat_interval 30s`), `vbat_mV` steady and tracking the charger.
+- **Bench tip:** override the heartbeat rather than editing the file — `esphome -s heartbeat_interval 30s compile sender.yaml`. **`esphome upload` does not rebuild**, so compile with the same `-s` first or you will flash the previous binary. An hour went into that on 2026-09-22.
 - HA: entity appears, latch survives an HA restart, heartbeat-missed alert fires.
 
 ## Git
