@@ -38,10 +38,10 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **`ext0` wake is level-triggered.** Before sleeping, wait for the pin to return to its inactive level, with a timeout, so a letter jamming the flap cannot loop the node flat.
 - **Send `flap` only when `wakeup_cause == ext`.** A slammed door can brown out the ESP32; a plain boot must stay silent. The tabbed cell removes the spring-contact bounce, so the ~1000 µF reservoir capacitor is **dropped** (2026-09-20) — add it only if a slam ever produces a false `flap`.
 - **Heartbeat every 12–24 h** with `vbat_mV`, so a dead node is visible and the real battery curve gets logged.
-- **Measure real deep-sleep current before install** (AXP-192), USB disconnected, after a first wake/sleep cycle. Published figures run 24 µA to ~870 µA. Arithmetic on 3350 mAh: 147 µA ≈ 2.3 years, 800 µA ≈ 5 months. Apply the known gotchas first — chiefly the SX1262 **cold** sleep (~0.6 µA versus ~600 µA warm): `docs/hardware/README.md` § "Deep-sleep gotchas".
+- **Deep-sleep current is measured: ≤ 10 µA** (AXP-192, 2026-09-22, cell only, `sender-sleep-test.yaml`). Read it as "under ~20 µA" — the `RM113D` has no µA range and that is one count. Against 3350 mAh and a 147 µA ≈ 2.3 years budget, that is ~10× of headroom. The gotchas were applied together, chiefly the SX1262 **cold** sleep (~0.6 µA versus ~600 µA warm): `docs/hardware/README.md` § "Deep-sleep measurement".
 
 ## Open decisions
-- **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. ESPHome sends and receives fine (`sender.yaml`, bench 2026-09-18); the deciding number is the deep-sleep current from AXP-192. The receiver is ESPHome either way (AXP-193).
+- **Sender firmware stack — AXP-194.** ESPHome `sx126x` + `deep_sleep` with no `wifi:` block, versus Arduino + RadioLib. **The deciding number is in: ESPHome deep-sleeps at ≤ 10 µA** (AXP-192, 2026-09-22), so there is no power argument left for RadioLib. Confirm and close. The receiver is ESPHome either way (AXP-193).
 - **Radio parameters — AXP-195.** First run done 2026-09-18 (`docs/range-test.md`): SF7 / 125 kHz at 14 dBm, closed box on floor 0 to the shelf on floor 2, 87/87 packets, RSSI avg −60 dBm, SNR +12 dB — ~55 dB of margin. SF7 / 125 kHz stays. Still open: the lowest TX power that keeps a safe margin.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
 

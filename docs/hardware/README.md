@@ -43,9 +43,23 @@ Power rule from the datasheet: USB and the battery may be connected together. Ot
 - **Bench check result (2026-09-18): GPIO37 LOW = divider on, HIGH = mostly off.** With USB + cell (charging, ~4.14 V), both levels read the same (pin 0.84 V): HIGH does not switch off at that voltage. On the cell alone (4.0 V) with GPIO37 held HIGH, a multimeter on GPIO1 read 0.153 V against ~0.84 V when on, so ~1.5 µA still leaks through the 100 k leg. That is small next to the sleep budget; AXP-192 measures the real total.
 - Old-schematic `ADC_Ctrl` (GPIO37): **LOW = divider on.** The gate of the P-MOSFET is pulled up to 3V3 while the source sits at VBAT. With a full cell (4.2 V) that leaves V_GS ≈ −0.9 V, close to the AO3401 threshold. The divider may leak a few µA while "off". Suspect this first if the measured sleep current is high.
 
-## Deep-sleep gotchas — apply before measuring (AXP-192)
+## Deep-sleep measurement (AXP-192) — done 2026-09-22
 
-Collected from Heltec's forum, the ESPHome docs and Espressif's sleep guide, 2026-09-21. **None of these is verified on our board yet** — they are the list of suspects to rule out before blaming the hardware, in rough order of how much current they cost.
+**Measured: ≤ 10 µA.** `sender-sleep-test.yaml` on the Stick Lite V3.2, cell only at 3.985 V, USB disconnected, after a full wake/send/sleep cycle. `RM113D` in series in the battery + lead read `-0.01 mA` (sign only means the probes were reversed).
+
+Read it as **under ~20 µA**: the `RM113D` has no µA range, so 0.01 mA is one count and the true figure is somewhere under 15 µA. That is ~10× inside the 150 µA budget, so no sharper number was chased. If one is ever wanted, put a 1 kΩ resistor in the + lead and measure the millivolts across it — 10 µA reads as 10 mV, and the mV range resolves 0.1 mV ≈ 0.1 µA.
+
+Notes from the bench:
+- **The gotchas below were applied before the first reading**, so this number does not prove which of them mattered. The SX1262 cold-sleep setting is the one worth keeping regardless: warm sleep alone is ~600 µA, which matches the 870 µA a forum user measured.
+- **The meter does not need bypassing.** On the mA range the board boots and transmits straight through it. The first attempt looked like "it did not boot" only because the firmware had no visible sign of life on battery.
+- **The board needs a boot signal on battery.** There is no serial log without USB, so `sender-sleep-test.yaml` blinks the white LED (GPIO35) twice at boot. The red LED near the USB socket is the charger indicator, not ours.
+- **Deep sleep cuts the serial log mid-line**, because the firmware releases GPIO43/44 before sleeping. That is expected, not a crash.
+
+This unblocks **AXP-194**: the ESPHome stack meets the power budget, so there is no power argument for Arduino + RadioLib.
+
+## Deep-sleep gotchas — applied before the measurement above
+
+Collected from Heltec's forum, the ESPHome docs and Espressif's sleep guide, 2026-09-21. **Applied together before the measurement above, so none is individually verified on our board** — they are the list of suspects, in rough order of how much current they cost.
 
 | Suspect | Cost | What to do |
 |---|---|---|
