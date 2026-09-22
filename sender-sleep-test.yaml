@@ -1,0 +1,131 @@
+# AXP-192 sleep-current test firmware — Heltec Wireless Stick Lite V3.2.
+# Not the node firmware. One job: boot, send one packet, shut everything down,
+# deep sleep, and stay there long enough to read a meter.
+#
+# Cycle: wake -> sample VBAT -> send one packet -> radio COLD sleep -> deep sleep 10 min.
+# Measure during the 10 minutes, after at least one full wake/sleep cycle.
+# Never power this board without the IPEX antenna fitted.
+#
+# Gotchas applied: docs/hardware/README.md "Deep-sleep gotchas".
+
+esphome:
+  name: post-box-sleep-test
+  on_boot:
+    priority: -100
+    then:
+      # ADC_Ctrl LOW switches the divider on; HIGH switches it off again.
+      - output.turn_off: adc_ctrl
+      - delay: 10ms
+      - component.update: vbat
+      - output.turn_on: adc_ctrl
+
+      - sx126x.send_packet:
+          data: !lambda |-
+            id(seq) += 1;
+            int mv = isnan(id(vbat).state) ? 0 : (int) (id(vbat).state * 1000);
+            char buf[96];
+            int n = snprintf(buf, sizeof(buf),
+                "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"test\",\"vbat_mV\":%d}",
+                (unsigned) id(seq), mv);
+            ESP_LOGI("post", "send %s", buf);
+            return std::vector<uint8_t>(buf, buf + n);
+      - delay: 200ms
+
+      # The one that matters. Warm sleep keeps the radio config and burns ~600 uA;
+      # cold sleep is ~0.6 uA. Cold costs us nothing: deep sleep reboots the ESP32
+      # and the sx126x component re-initialises the radio on the next boot.
+      - sx126x.set_mode_sleep:
+          cold: true
+
+      # Vext off (GPIO36 HIGH). Nothing hangs off Vext on the sender, so this is
+      # only here so the sequence is the same one the node firmware will use.
+      - output.turn_on: vext_ctrl
+
+      # Belt and braces. The ESP32-S3 releases every non-RTC pad to high-Z on
+      # deep-sleep entry anyway, so these matter only if we ever use light sleep.
+      # GPIO43/44 into the CP2102 cost ~3 mA in light sleep (Heltec forum).
+      - lambda: |-
+          const gpio_num_t quiet[] = {
+            GPIO_NUM_8, GPIO_NUM_9, GPIO_NUM_10, GPIO_NUM_11,   // LoRa CS, CLK, MOSI, MISO
+            GPIO_NUM_12, GPIO_NUM_13, GPIO_NUM_14,              // LoRa RST, BUSY, DIO1
+            GPIO_NUM_43, GPIO_NUM_44,                           // UART0 TX, RX -> CP2102
+          };
+          for (gpio_num_t p : quiet) {
+            gpio_set_direction(p, GPIO_MODE_DISABLE);
+            gpio_pullup_dis(p);
+            gpio_pulldown_dis(p);
+          }
+
+      - deep_sleep.enter:
+          id: sleeper
+          sleep_duration: 10min
+
+esp32:
+  board: heltec_wifi_lora_32_V3
+  framework:
+    type: esp-idf
+
+logger:
+  hardware_uart: UART0
+
+# No wifi / api / ota on purpose: each one is a radio or a task that would
+# show up in the measurement.
+
+deep_sleep:
+  id: sleeper
+  # Reed wake is ext0 by decision (AGENTS.md). The wake pin is not chosen yet,
+  # and the "ext0 costs ~2 mA" claim is unverified. Measure without it first,
+  # then uncomment with the real pin and measure again to price ext0 ourselves.
+  # wakeup_pin:
+  #   number: GPIO3
+  #   mode: INPUT
+  #   allow_other_uses: false
+  # wakeup_pin_mode: KEEP_AWAKE
+
+globals:
+  - id: seq
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
+# Must match receiver.yaml.
+sx126x:
+  id: lora
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  rf_switch: true
+  tcxo_voltage: 1_8V
+  frequency: 868100000
+  modulation: LORA
+  bandwidth: 125_0kHz
+  spreading_factor: 7
+  coding_rate: CR_4_5
+  sync_value: [0x14, 0x24]
+  crc_enable: true
+  pa_power: 14
+  rx_start: false
+
+output:
+  - platform: gpio
+    id: adc_ctrl
+    pin: GPIO37
+  - platform: gpio
+    id: vext_ctrl
+    pin: GPIO36
+
+sensor:
+  - platform: adc
+    id: vbat
+    pin: GPIO1
+    attenuation: 12db
+    filters:
+      - multiply: 4.9
+    update_interval: never

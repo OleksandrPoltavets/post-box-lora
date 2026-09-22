@@ -59,6 +59,7 @@ Shared by sender and receiver — change both together.
 ## Layout & build
 `receiver.yaml` works on the bench (2026-09-18). Layout:
 - `receiver.yaml`, `sender.yaml` — ESPHome configs (or `sender/` for a RadioLib sketch if AXP-194 picks that).
+- `sender-sleep-test.yaml` — AXP-192 only: boot, one packet, radio **cold** sleep, deep sleep 10 min. Not the node firmware. Compiles (2026-09-22).
 - **`receiver.yaml` is also deployed** as `/opt/esphome/config/post-box-receiver.yaml` on `axp-server` (ESPHome Device Builder), with `post_box_receiver_api_key` in that folder's `secrets.yaml`. Edit here first, then copy it there; the two copies can drift.
 - `secrets.yaml` — gitignored. Reference Wi-Fi and API keys with `!secret`, like the ESPHome configs in the parent repo (`../th16-rf/th16-rf.yaml`).
 - `build/` — gitignored. All compile output, captures, and scratch go here, never `/tmp`.
