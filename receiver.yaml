@@ -125,6 +125,22 @@ sx126x:
               id(last_flap_hhmm) = now.strftime("%H:%M");
           }
 
+          // Letters today: one per flap, a flap within 10 s of the last counted one
+          // taken as the flap bouncing (the same rule as HA's counter). Day-stamped,
+          // so it zeroes at midnight even if the board was off then.
+          if (id(last_event).state == "flap") {
+            int day = now.is_valid() ? now.day_of_year : -1;
+            if (day != id(letters_day)) {
+              id(letters_today) = 0;
+              id(letters_day) = day;
+            }
+            uint32_t ms = millis();
+            if (id(letters_today) == 0 || ms - id(last_letter_ms) > 10000) {
+              id(letters_today) += 1;
+              id(last_letter_ms) = ms;
+            }
+          }
+
           // The event entity is what HA automates on. A text sensor cannot do this
           // job: two flaps in a row publish the same string, so HA sees no state
           // change and the second letter is invisible. An event fires every time.
@@ -145,6 +161,18 @@ globals:
     restore_value: false
   - id: last_flap_hhmm
     type: std::string
+    restore_value: false
+  # Survive a receiver reboot: a few flash writes a day.
+  - id: letters_today
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: letters_day
+    type: int
+    restore_value: true
+    initial_value: "-1"
+  - id: last_letter_ms
+    type: uint32_t
     restore_value: false
 
 text_sensor:
@@ -247,14 +275,17 @@ display:
     reset_pin: GPIO21
     address: 0x3C
     update_interval: 1s
-    # Receiver-only data: works with HA down. The "post waiting" latch and count
-    # live in HA (they need the Collected tap), so the headline is the time of the
-    # last flap since this board booted.
+    # Receiver-only data: works with HA down. The "post waiting" latch lives in HA
+    # (it needs the Collected tap); the screen shows letters today instead.
     lambda: |-
-      if (!id(last_flap_hhmm).empty())
-        it.printf(0, 0, id(big), "Post %s", id(last_flap_hhmm).c_str());
+      int n = id(letters_today);
+      auto now = id(sntp_time).now();
+      if (now.is_valid() && now.day_of_year != id(letters_day))
+        n = 0;  // yesterday's count, not reset yet: no packet since midnight
+      if (n == 0)
+        it.print(0, 0, id(big), "No post today");
       else
-        it.print(0, 0, id(big), "No post yet");
+        it.printf(0, 0, id(big), n == 1 ? "1 letter" : "%d letters", n);
 
       if (!id(last_event).has_state()) {
         it.print(0, 22, id(small), "waiting for packet");
@@ -263,4 +294,7 @@ display:
 
       it.printf(0, 22, id(small), "Batt %.0f%%  %.2fV", id(battery_pct).state, id(battery_mv).state / 1000.0f);
       it.printf(0, 36, id(small), "Signal %s", id(signal_word).state.c_str());
-      it.printf(0, 50, id(small), "%s %s  #%.0f", id(last_event).state.c_str(), id(last_rx_hhmm).c_str(), id(packet_seq).state);
+      if (n > 0 && !id(last_flap_hhmm).empty())
+        it.printf(0, 50, id(small), "Last post %s", id(last_flap_hhmm).c_str());
+      else
+        it.printf(0, 50, id(small), "%s %s  #%.0f", id(last_event).state.c_str(), id(last_rx_hhmm).c_str(), id(packet_seq).state);
