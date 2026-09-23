@@ -3,6 +3,58 @@
 Two printed parts for the sender: Heltec Wireless Stick Lite V3 (no headers) and one 18650
 with solder tabs. No bought hardware except four M3 self-tapping screws.
 
+## Ceiling holder — not printed yet
+
+`holder.py` → `sender-case-holder.stl`. A thin C-channel (2.4 mm plate, 1.6 mm walls)
+screwed under the letterbox roof with two 3.5 mm countersunk wood screws. The case hangs
+**lid down**, so the LED and the lettering face the floor. It slides in **USB end first**
+against a closed end. The service end stays open for the antenna and the reed cables.
+**Snap clip:** the last 30 mm of each lip is cut free of its wall and has a 2 mm hook on its
+tip. The lid pushes both tongues down on the way in, and the hooks spring up behind it. To
+take the case out, pull both tongue tips down and slide it out. 54.5 × 92.6 mm on the
+ceiling, and it hangs 30.2 mm. It fits v1 and v2. **Sized to the printed case**, measured
+closed on rev 2: 50.8 × 87.5 × 26.0 mm (model 50.7 × 87.7 × 25.9), with 0.25 mm a side.
+Fully built, the case weighs 111.7 g, so thin walls are enough. Print it standing on the closed end, with no supports. Edges are rounded:
+2 mm on the ceiling side, 1 mm on the lid side and inside, 0.8 mm at both ends. Larger
+rounds at the ends make the STL mesh open where they meet the long rounds.
+
+```bash
+uv run --with build123d python holder.py
+```
+
+## v2 — not printed yet
+
+`sender_case_v2.py` → `sender-case-base-v2.stl`, `sender-case-lid-v2.stl`. The v1 files stay
+as they are, because the v1 base is built and glued. v2 is v1 plus what the first full
+assembly (2026-09-23) asked for:
+
+- **No divider past the board's far end.** The wires and the antenna tail cross there. The
+  SMA moves towards the cell into the space this frees.
+- **The divider is low and thin.** It is 8.1 mm tall (1 mm above the PCB's top face), not
+  12 mm, and 1.4 mm thick, not 2.4. Its board-side face stays where it was. Its cell-side
+  face moves 1 mm towards the board, and the cell bay gets that 1 mm. The cell-side button
+  pocket now goes right through the divider, into the empty switch corner. At the service
+  end, **glue the cell in the middle of its bay**, not against the board side: the SMA body
+  clears a centred cell by only 0.5 mm.
+- **No long shelves under the board.** They sat under the header pins, and soldered pins
+  lifted the board. The board now rests on **two 1 mm posts** under its edges at the USB
+  end, which stop 0.6 mm short of pin 1, and on a **4 mm bar across its far end, between the
+  two pin rows**. Nothing touches either pin row. **Check before printing:** the bottom
+  of the board must be bare along the last 4 mm, 2.8 mm or more in from each edge. The bar
+  presses there.
+- **USB hole cut to the socket.** The 15 × 8.2 mm dish for the plug's moulding stays. The hole
+  behind it is now the socket plus 0.2 mm (9.4 × 3.6 mm), so you cannot see into the box. The
+  plug's metal shell is 8.3 × 2.4 mm and still passes.
+- **3-pin terminal (GPIO4, GND, GPIO5)**, 15 mm, and **two reed cable slots**, one for
+  each reed. Both reeds share the GND screw.
+- The lid is the v1 lid with its cell notch 1 mm wider, for the wider cell bay. Print the v2
+  lid with the v2 base.
+
+```bash
+uv run --with build123d python sender_case_v2.py
+uv run --with build123d --with trimesh --with rtree --with manifold3d python verify_stl_v2.py
+```
+
 ## Build
 
 ```bash
