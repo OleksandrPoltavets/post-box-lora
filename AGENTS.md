@@ -82,6 +82,8 @@ Shared by sender and receiver — change both together. **The sender half is imp
   - magnet held 29 s → one `flap` when it closed, nothing during the hold, nothing on release;
   - RST button → silent, as is the boot after flashing;
   - heartbeat on schedule (run with `-s heartbeat_interval 30s`), `vbat_mV` steady and tracking the charger.
+- **Link validated end to end, 2026-09-23.** Both boards on USB on the bench, reed touched twice: the receiver logged `seq 106` and `seq 107`, `event: flap`, `vbat_mV 4116`, RSSI −34 and −53 dBm, SNR 13.2 and 12.5 dB, with no "not ours" warning — so the JSON parsed. **Recent ESPHome logs sensor publishes below DEBUG**, so the entity states do not appear on the serial log; check the OLED or Home Assistant instead.
+- **Identify the board by MAC before flashing.** Sender `ac:a7:04:06:1c:38`, receiver `e8:3d:c1:e2:b7:ec`; read with `python -m esptool --port <dev> read-mac`. The `/dev/cu.usbserial-*` names are assigned in plug order and **swapped between two sessions on 2026-09-23** — flashing the wrong config onto a board is one careless assumption away.
 - **Bench tip:** override the heartbeat rather than editing the file — `esphome -s heartbeat_interval 30s compile sender.yaml`. **`esphome upload` does not rebuild**, so compile with the same `-s` first or you will flash the previous binary. An hour went into that on 2026-09-22.
 - HA: entity appears, latch survives an HA restart, heartbeat-missed alert fires.
 
