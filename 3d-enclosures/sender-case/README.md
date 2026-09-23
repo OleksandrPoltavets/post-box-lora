@@ -16,7 +16,7 @@ re-run — do not edit the STLs.
 ## Sizes
 
 - Outer 50.7 × 87.7 mm, 25.9 mm closed. Side walls and floor 2.4 mm, lid **3.0 mm**, end walls
-  5.5 mm. The lid is thick so the 1.6 mm screw heads sink flush with 1.4 mm of plastic under
+  5.5 mm. The lid is thick so the 1.0 mm screw heads sink flush with 1.9 mm of plastic under
   them; the end walls carry the inserts. Vertical corners rounded 4 mm, rims softened 1.2 mm.
 - Cell bay on one side, board bay on the other, split by a 12 mm divider the wires pass over.
   The divider is **2.4 mm**, not 2.0: the cell-side button pocket is cut into it and has to
@@ -32,7 +32,7 @@ re-run — do not edit the STLs.
   The stretch nearer than 2 mm is inside the sink pocket, which is widened to `BTN_SPAN + 0.6`
   for exactly that reason.
 - Board is trapped: the USB end wall at one end, the **end stop** at the other, two side ribs,
-  two shelves under it and two lid rails over it. The stop starts clear of the antenna's
+  two shelves under it and two lid pads over it. The stop starts clear of the antenna's
   straight run and runs out to the bay wall. It presses 11 mm of the board's straight end edge;
   past the PCB's 3 mm rounded corner it presses nothing, but it braces the wall and it is what
   the screw terminal butts against.
@@ -57,16 +57,18 @@ re-run — do not edit the STLs.
   of four islands split by 0.4 mm slots. They touch the board only over the outer 1.9 mm — the
   2 mm strip where the pin headers solder — and **start 9 mm in from the USB end**, clear of the
   battery socket (4 mm thick, on the **underside**) and the SMD parts flanking it, which leave
-  only 1.5–3 mm of clear board beside the connector. The lid rails press the same strip from
-  above, so nothing touches the middle. The bay walls locate the PCB sideways — with the bay cut down to the
+  only 1.5–3 mm of clear board beside the connector. The bay walls locate the PCB sideways — with the bay cut down to the
   PCB there is 0.6 mm a side and nothing else is needed. The USB end wall stops it one way,
-  the end stop the other. Two lid rails press its bare long edges,
-  clear of the USB socket and the spring antenna in the middle. They are 1.8 mm wide and sit 1.1 mm in from the PCB
-  edge — narrower than the first version, because with the bay cut down to the PCB a wide rail
-  would run into the lid lip. Their **ends are derived, not typed**: each rail starts 1 mm past
-  the LED window and stops 1 mm short of the seat's far end, so it can only ever press where
-  the seat holds the board from below. The first version used two hand-picked offsets, which
-  stopped meaning anything as soon as the board moved.
+  the end stop the other.
+- **The lid holds the board down with two pads on its RF can**, not on the PCB edges. The
+  first assembled lid had two long rails on the header strips, and the wires soldered to
+  those pads from above broke both rails off (2026-09-23). The pins run the whole length of
+  both edges, so short edge legs would hit pins too. The can is flat, strong and carries no
+  pins. Each pad is `PAD_W` × `PAD_L` = 6 × 5 mm, centred across the board, at `PAD_AT` =
+  21 and 35 mm from the USB end, with 0.3 mm of air over the 2.0 mm can (`CAN_H`). **Both
+  pads are on the can's USB half**: the reed wire crosses its far half, and the first pad
+  stays 1.5 mm past the LoRa u.FL notch in the can's corner. Keep the reed wire off the
+  USB half of the can when you close the lid.
 
 - **Service end (+Y), left to right:** the **SMA bulkhead** hard against the divider, then the
   **screw terminal** out at the side wall with a **4 × 2.2 mm oval** reed cable slot behind it —
@@ -122,7 +124,9 @@ re-run — do not edit the STLs.
   rounding allows with 1.5 mm of plastic left around the brass. Both end walls are 5.5 mm thick
   and take four **M1.6 × 6 screws into M1.6 brass heat-set inserts** (4 mm long, 2.5 mm OD). The base has
   2.25 mm holes, 4.6 mm deep — under the insert's outside diameter, because the brass is melted
-  in with a soldering iron. The lid has 1.9 mm clearance holes, countersunk to 3.4 mm.
+  in with a soldering iron. The lid has 2.2 mm clearance holes and a flat 3.2 × 1.1 mm pocket for each head (measured
+  1.0 × 2.7 mm). Rev 2 had 1.9 mm holes the screws would not pass easily, and 1.6 mm pockets
+  that left the heads sunk in a pit.
 
 ## Parts these pockets assume — measure yours before printing
 
@@ -184,7 +188,7 @@ shown up at all. `check()` now holds every stroke above the nozzle.
 
 | Where | Text |
 |---|---|
-| Lid, outer face (0.4 mm) | `LoRa`, and `CHG/TX` beside the window |
+| Lid, outer face (0.4 mm) | `LoRa`, and `CHG / TX` beside the window (spaced: in rev 2 the slash ran into the T) |
 | USB end wall, outside | `USB-C` |
 | Service end wall, outside | `ANT` (left of its hole, over the cell bay), `REED` (under its slot) |
 | Cell-side wall, outside | `ON` above the lever slot, `OFF` below it |
@@ -213,7 +217,7 @@ uv run --with build123d --with trimesh python verify_stl.py
 The second one matters. The numeric audit only proves the constants agree with each other: it
 passed happily while the board still sat on four 5 × 5 posts, because an edit meant to replace
 them with edge rails never landed. `verify_stl.py` reads the exported shapes back — both parts
-closed, two rails and no posts under the board, the LED window open at every level, the USB
+closed, two pads on the can and nothing over the header strips, no posts under the board, the LED window open at every level, the USB
 opening the size the socket needs.
 
 ## Decisions
@@ -243,7 +247,7 @@ A1 mini, **0.4 mm nozzle**, PETG, 0.2 mm layers, 4 walls, 15% infill. **No suppo
 
 **Both STLs export print-side-down**, so a slicer that drops them on the bed gets it right with
 no rotating: the base sits open side up, and the lid is rolled 180° at export so its lettered
-face lies on the plate with the lip and rails growing upward. In the slicer's first layer the
+face lies on the plate with the lip and pads growing upward. In the slicer's first layer the
 lid's letters read **mirrored** — that is the sign it is the right way round. If they read
 normally, the lid is upside down and its plate is floating 13 mm in the air on two thin fins. A 0.2 mm nozzle buys nothing here and
 would triple the time: the thinnest feature is a 0.58 mm letter stroke and the thinnest wall is

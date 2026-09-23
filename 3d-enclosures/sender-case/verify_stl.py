@@ -217,24 +217,22 @@ run = [[C.ant_cx + dx, C.INNER_L / 2 - d, C.ant_cz]
        for dx in (-C.ANT_BODY_D / 2 + 0.2, 0.0, C.ANT_BODY_D / 2 - 0.2)]
 want("the antenna's 19 mm straight run is empty", not any(mesh.contains(run)))
 
-# the lid rails: solid where they press the board's edge strips, absent over the LED window
+# the lid pads: solid over the RF can, nothing left over the header strips
 lid_model = trimesh.load("sender-case-lid.stl")
 lid_model.apply_transform(trimesh.transformations.rotation_matrix(3.14159265358979, [1, 0, 0]))
-rail_z = -C.PRESS_PAD_H / 2
-rail_pts, rail_names = [], []
+pad_z = -C.PRESS_PAD_H / 2
+pad_pts, pad_names = [], []
+for i, cy in enumerate(C.pad_cys):
+    pad_pts += [[C.board_cx, cy, pad_z], [C.board_cx, cy, -C.PRESS_PAD_H + 0.1]]
+    pad_names += [f"pad {i + 1} is solid", f"pad {i + 1} reaches down to the can"]
 for sx, side in ((-1, "cell-side"), (1, "wall-side")):
-    x = C.board_cx + sx * (C.BOARD_W / 2 - C.RAIL_IN)
-    rail_pts += [[x, (C.rail_y0 + C.rail_y1) / 2, rail_z],
-                 [x, C.rail_y0 + 1.0, rail_z],
-                 [x, C.rail_y1 - 1.0, rail_z],
-                 [x, C.led_cy, rail_z]]
-    rail_names += [f"{side} rail is solid at its middle",
-                   f"{side} rail reaches its USB-end start",
-                   f"{side} rail reaches its far end",
-                   f"{side} rail stays off the LED window"]
-rail_hit = lid_model.contains(rail_pts)
-for i, name in enumerate(rail_names):
-    want(name, (not bool(rail_hit[i])) if "stays off" in name else bool(rail_hit[i]))
+    x = C.board_cx + sx * (C.BOARD_W / 2 - C.PCB_EDGE_FLAT / 2)
+    for cy in C.pad_cys + [C.board_cy]:
+        pad_pts.append([x, cy, -C.PRESS_PAD_H + 0.1])
+        pad_names.append(f"nothing presses the {side} header strip at y {cy:.1f}")
+pad_hit = lid_model.contains(pad_pts)
+for i, name in enumerate(pad_names):
+    want(name, (not bool(pad_hit[i])) if name.startswith("nothing") else bool(pad_hit[i]))
 
 # the LED window really goes through the lid
 led_x = C.board_cx + C.LED_SIDE * (C.BOARD_W / 2 - C.LED_FROM_EDGE)

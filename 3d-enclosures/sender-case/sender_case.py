@@ -7,7 +7,7 @@ Every fit is a number below. After a test fit, change the number and re-run.
 
 Layout, looking into the open base:
   -X  cell bay (18650, tabs folded, taped)
-  +X  board bay (board on two shelves, lid rails hold it down)
+  +X  board bay (board on two shelves, two lid pads on its RF can hold it down)
   +Y  service end: SMA bulkhead, screw terminal, reed cable hole
   -X  wall at the USB end: the power switch lever
   Screws hide in the two thick end walls — no ears outside.
@@ -130,8 +130,17 @@ CELL_LIP_NOTCH = 1.5                          # The cell's far end runs PAST the
                                               # cell bay there. The old check only tested the
                                               # SIDE lip and never saw it.
 BOARD_POST_H = BAT_CONN_H + BAT_LEAD          # stands the board over its battery plug
-# the rails press the PCB's own top face, not the top of its tallest component
-PRESS_PAD_H = INNER_H - BOARD_POST_H - PCB_T - 0.3
+# The lid presses the board through two pads on top of its RF can, not along the PCB edges.
+# Edge rails sat on the header pads, and wires soldered there from above broke them off the
+# first assembled lid (2026-09-23). The can is flat, strong and carries no pins.
+CAN_H = 2.0                                   # RF can top above the PCB, measured 2026-09-23
+CAN_X0, CAN_X1 = 4.3, 18.2                    # its edges, across the board, from one long edge
+CAN_Y0, CAN_Y1 = 12.8, 49.0                   # and along it, from the USB end
+CAN_NOTCH_Y1 = 17.0                           # the LoRa u.FL notch in the can's USB-end corner
+PAD_W, PAD_L = 6.0, 5.0                       # each pad, across and along the board
+PAD_AT = (21.0, 35.0)                         # pad centres from the USB end. Both on the USB half:
+                                              # the reed wire crosses the far half of the can
+PRESS_PAD_H = INNER_H - BOARD_POST_H - PCB_T - CAN_H - 0.3
 
 # --- holes and rounding ---------------------------------------------------
 REED_WIRE_D = 1.4                             # the reed's two wires
@@ -139,10 +148,6 @@ REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0
 REED_SLOT_H = REED_WIRE_D + 0.8
 USB_W = USB_SOCKET_W + 2 * USB_CLR            # opening for a USB-C plug, -Y end wall
 USB_H = USB_SOCKET_H + 2 * USB_CLR            # both derived from the socket, not guessed
-RAIL_W, RAIL_IN = 1.8, 1.1                    # lid rails: width, and how far in from the PCB
-                                              # edge they sit. Narrower than before: with the
-                                              # bay cut down to the PCB, a wide rail would run
-                                              # into the lid lip. It still covers the flat strip
 PCB_EDGE_FLAT = 2.0                           # flat strip along each long edge, underside:
                                               # the pin header pads, measured 2026-09-20
 SUP_W, SUP_IN = 1.8, 1.0                      # the seat touches the board over this strip
@@ -154,7 +159,7 @@ LED_FROM_EDGE = 5.0                           # LED centre, off the nearest long
 LED_WIN_T = 0.0                               # 0 = cut right through. Set 0.6 to leave a skin
                                               # of PETG instead, which the LEDs glow through.
 LED_DISH_W, LED_DISH_D = 0.6, 0.8             # shallow dish around the window, outer face
-LED_TEXT = "CHG/TX"                           # the window shows two LEDs: the charger's, which
+LED_TEXT = "CHG / TX"                         # the window shows two LEDs: the charger's, which
                                               # lights only on USB, and the white one on GPIO35,
                                               # which the firmware blinks. Not "PWR": on battery
                                               # both are dark while the node is perfectly alive.
@@ -162,8 +167,11 @@ LED_SIDE = 1                                  # +1 = LEDs on the outer-wall side
                                               # lands the window over plain PCB, use -1.
 # M1.6 x 6 screws into M1.6 brass heat-set inserts, 4 mm long, 2.5 mm OD.
 # The first print used M2 self-tapping into a 1.7 mm pilot and no screw would go in.
-SCREW_CLEAR_D, SCREW_HEAD_D = 1.9, 3.4
-SCREW_HEAD_T = 1.6                            # head thickness, sunk into the lid
+# Rev 2 had a 1.9 mm lid hole the screw would not pass easily, and a 1.6 mm head pocket that
+# left the 1.0 mm head sunk in a pit. Head measured 2026-09-23: 1.0 mm high, 2.7 mm wide.
+SCREW_CLEAR_D = 2.2                           # printed holes come out small
+SCREW_HEAD_D = 2.7 + 0.5                      # head plus slack
+SCREW_HEAD_T = 1.1                            # pocket depth: the 1.0 mm head sits 0.1 below the top
 SCREW_LEN = 6.0
 INSERT_L = 4.0                                # the brass sleeve itself
 INSERT_D, INSERT_DEPTH = 2.25, INSERT_L + 0.6   # hole is under the insert's OD: it melts in
@@ -241,11 +249,6 @@ btn_top = FLOOR + BOARD_POST_H + PCB_T + BTN_BODY_H   # where a button's top rea
 # the board has to roll to get its buttons past the pocket roof: over the buttons it is
 # BTN_SPAN wide, and the bay above the pockets is only BOARD_BAY_W
 btn_roll = math.degrees(math.acos(min(1.0, BOARD_BAY_W / BTN_SPAN)))
-# The lid rails: they may only press where the seat holds the board from below, and the LED
-# window sits between them and the USB end, so they start just past it. Derived, not typed —
-# the first version carried two hand-picked offsets that stopped meaning anything once the
-# board moved.
-led_cy = None   # set below, once board_cy is known
 # The sink pocket is as wide as the board OVER ITS BUTTONS, not just the PCB: the buttons sit
 # close to the USB end, so part of one can end up inside the sink.
 SINK_W = max(BOARD_W, BTN_SPAN) + 0.6
@@ -258,8 +261,7 @@ term_cy = stop_face + 2.0 + TERM_W / 2
 TERM_BACK = INNER_L / 2 - (term_cy + TERM_W / 2)
 sup_cy = board_cy - BOARD_L / 2 + SUP_FROM_USB + sup_l / 2
 led_cy = board_cy - BOARD_L / 2 + LED_FROM_USB
-rail_y0 = led_cy + LED_WIN_L / 2 + 1.0       # clear of the LED window in the same lid
-rail_y1 = sup_cy + sup_l / 2 - 1.0           # and stop over the seat, not past its end
+pad_cys = [board_cy - BOARD_L / 2 + d for d in PAD_AT]
 SCREW_DX = OUT_W / 2 - SCREW_EDGE             # as close to the side walls as the rounding allows
 screw_xy = [(sx * SCREW_DX, sy * (INNER_L / 2 + END_WALL / 2))
             for sx in (-1, 1) for sy in (-1, 1)]
@@ -478,11 +480,9 @@ def lid():
     # The rest of the ring still guides the lid on.
     p -= Pos(cell_cx, INNER_L / 2, -LIP_H + CELL_LIP_NOTCH / 2) * Box(
         BAY_W + 2.0, 2 * (LIP_GAP + WALL) + 2.0, CELL_LIP_NOTCH)
-    # rails press the board's bare long edges; they clear the USB socket in the middle
-    if PRESS_PAD_H > 0.4:
-        for sx in (-1, 1):
-            p += Pos(board_cx + sx * (BOARD_W / 2 - RAIL_IN), (rail_y0 + rail_y1) / 2,
-                     -PRESS_PAD_H / 2) * Box(RAIL_W, rail_y1 - rail_y0, PRESS_PAD_H)
+    # two pads press the top of the RF can, centred across the board
+    for cy in pad_cys:
+        p += Pos(board_cx, cy, -PRESS_PAD_H / 2) * Box(PAD_W, PAD_L, PRESS_PAD_H)
     # window over the board LED. It runs across the board, so it shows the LED
     # whichever long edge it sits near.
     led_x = board_cx + LED_SIDE * (BOARD_W / 2 - LED_FROM_EDGE)
@@ -596,9 +596,8 @@ def check():
         ("lid letters deep enough to read", LID_ENGRAVE - LAYER, 0.0),
         ("lid letters shallow enough to bridge cleanly", 3 * LAYER - LID_ENGRAVE, 0.0),
         ("lid left under its letters", LID_T - LID_ENGRAVE - 1.0, 1.0),
-        ("LED dish clear of the lid rail",
-         (BOARD_W / 2 - RAIL_IN - RAIL_W / 2)
-         - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2 + LED_DISH_W), 0.3),
+        ("LED dish clear of the lid pads",
+         (pad_cys[0] - PAD_L / 2) - (led_cy + LED_WIN_L / 2 + LED_DISH_W), 0.3),
         ("ON sits under the rim",
          BASE_H - (sw_z + SW_SLOT_L / 2 + 0.8 + STATE_SIZE), 1.0),
         ("OFF sits above the floor",
@@ -670,17 +669,17 @@ def check():
         ("LED window clear of the lid lip in y",
          (board_cy - BOARD_L / 2 + LED_FROM_USB - LED_WIN_L / 2)
          - (-INNER_L / 2 + WALL), 0.4),
-        # the window and the rails may share an x band as long as they miss in y
-        ("LED window clear of the lid rails",
-         max((BOARD_W / 2 - RAIL_IN - RAIL_W / 2)
-             - (BOARD_W / 2 - LED_FROM_EDGE + LED_WIN_W / 2),
-             rail_y0 - (led_cy + LED_WIN_L / 2)), 0.4),
-        ("lid rails reach the PCB top face",
-         INNER_H - PRESS_PAD_H - BOARD_POST_H - PCB_T, 0.2),
-        ("lid rails do not squash the board", 0.5 - (INNER_H - PRESS_PAD_H
-                                                     - BOARD_POST_H - PCB_T), 0.0),
-        ("lid rails clear the tall parts in the middle",
-         (BOARD_W / 2 - RAIL_IN - RAIL_W / 2) - (USB_SOCKET_W / 2), 0.4),
+        ("lid pads reach the RF can", INNER_H - PRESS_PAD_H - BOARD_POST_H - PCB_T - CAN_H, 0.2),
+        ("lid pads do not squash the board",
+         0.5 - (INNER_H - PRESS_PAD_H - BOARD_POST_H - PCB_T - CAN_H), 0.0),
+        ("lid pads stay on the can across the board",
+         min(BOARD_W / 2 - PAD_W / 2 - CAN_X0, CAN_X1 - (BOARD_W / 2 + PAD_W / 2)), 1.0),
+        ("lid pads miss the u.FL notch", PAD_AT[0] - PAD_L / 2 - CAN_NOTCH_Y1, 1.0),
+        ("lid pads stay on the can along the board", CAN_Y1 - (PAD_AT[-1] + PAD_L / 2), 1.0),
+        ("lid pads spread to stop the board rocking", PAD_AT[-1] - PAD_AT[0] - PAD_L, 5.0),
+        ("lid pads press where the seat holds the board",
+         min(PAD_AT[0] - PAD_L / 2 - SUP_FROM_USB,
+             SUP_FROM_USB + sup_l - (PAD_AT[-1] + PAD_L / 2)), 1.0),
         ("bay wide enough for the board", BOARD_BAY_W - BOARD_W, 0.4),
         ("button pocket deep enough", BTN_POCKET_D - BTN_OUT, 0.3),
         ("button pocket roof clears the button", btn_z1 - btn_top, 0.6),
@@ -713,19 +712,6 @@ def check():
          (sup_cy - sup_l / 2) - (board_cy - BOARD_L / 2) - 8.0, 0.0),
         ("supports stop short of the rounded corners",
          (board_cy + BOARD_L / 2) - (sup_cy + sup_l / 2) - PCB_CORNER_R, 0.4),
-        ("lid rails press only where the board is supported",
-         min(rail_y0 - (sup_cy - sup_l / 2), (sup_cy + sup_l / 2) - rail_y1), 0.9),
-        ("lid rails are long enough to hold the board down",
-         (rail_y1 - rail_y0) - BOARD_L / 2, 0.0),
-        ("supports line up under the lid rails",
-         1.0 - abs(SUP_IN - RAIL_IN), 0.0),
-        # a little overhang past the PCB edge is fine: that side hangs over the button gap
-        ("lid rails overhang the PCB edge by little", RAIL_IN - RAIL_W / 2, -0.6),
-        ("lid rails press only the flat edge strip", PCB_EDGE_FLAT - (RAIL_IN + RAIL_W / 2), 0.0),
-        # the rail may root itself in the lip, but must stay inside the lip's outer face,
-        # or it fouls the base wall when the lid goes on
-        ("lid rail inside the lip's outer face",
-         (INNER_W / 2 - LIP_GAP) - (board_cx + BOARD_W / 2 - RAIL_IN + RAIL_W / 2), 0.5),
 
         ("board is held front to back once printed",
          1.0 - ((stop_face + PRINT_BIAS) - (board_cy + BOARD_L / 2)), 0.0),
@@ -810,12 +796,12 @@ def check():
 if __name__ == "__main__":
     check()
     export_stl(base(), "sender-case-base.stl")
-    # The lid is modelled the way it sits on the box — lettered face up, lip and rails hanging
+    # The lid is modelled the way it sits on the box — lettered face up, lip and pads hanging
     # below. It must PRINT the other way up, so the export is rolled 180 deg: its lowest point
-    # is then the lettered face, a slicer drops it flat on the bed, and the lip and rails grow
+    # is then the lettered face, a slicer drops it flat on the bed, and the lip and pads grow
     # upward with nothing to support. In the slicer's first layer the letters read mirrored;
     # that is how you know it is the right way round.
     export_stl(Rot(180, 0, 0) * lid(), "sender-case-lid.stl")
     print(f"outer {OUT_W:.1f} x {OUT_L:.1f} mm, closed height {BASE_H + LID_T:.1f} mm, "
           f"cavity {INNER_W:.1f} x {INNER_L:.1f} x {INNER_H:.1f} mm, "
-          f"board rails {PRESS_PAD_H:.1f} mm")
+          f"lid pads {PRESS_PAD_H:.1f} mm")
