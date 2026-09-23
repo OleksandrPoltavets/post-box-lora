@@ -44,6 +44,7 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 - **AXP-194 is closed: ESPHome.** `sender.yaml` is the node firmware, bench-validated 2026-09-22 (see Validation). RadioLib had one argument, power, and ≤ 10 µA removed it.
 - **Radio parameters — AXP-195.** First run done 2026-09-18 (`docs/range-test.md`): SF7 / 125 kHz at 14 dBm, closed box on floor 0 to the shelf on floor 2, 87/87 packets, RSSI avg −60 dBm, SNR +12 dB — ~55 dB of margin. SF7 / 125 kHz stays. Still open: the lowest TX power that keeps a safe margin.
 - **Protected cell or not — AXP-200**, from the 30-day heartbeat curve.
+- **"Collected" is manual for now — AXP-212 adds it for real.** Only the flap has a reed, so HA cannot see the post being taken out: the latch clears only when someone taps **Collected** or the dashboard switch. Forget, and the next letter makes no notification (one per latch). AXP-212: the spare MC-38 on the collection door, `ext1` wake on GPIO4 + GPIO5, `event: "collected"`, a third wire into the case. Best done before the install (AXP-199).
 
 ## Packet contract
 Shared by sender and receiver — change both together. **The sender half is implemented and bench-tested** (`sender.yaml`, 2026-09-22); the receiver half is AXP-197.
