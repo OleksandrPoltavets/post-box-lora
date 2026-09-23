@@ -170,7 +170,12 @@ sensor:
     attenuation: 12db
     samples: 4
     filters:
-      - multiply: 4.9
+      # Nominal 390k/100k divider = x4.9, but that read 3964 mV against 4096 mV on a
+      # multimeter (cell only, 2026-09-23): 3.2 % low, steady across wakes, so a
+      # gain error (resistor tolerance + ESP32-S3 ADC gain). 4.9 x 4096 / 3964.
+      # One point only; add a second at ~3.7 V and switch to calibrate_linear if
+      # the error turns out not to be a pure ratio (AXP-200 needs the curve right).
+      - multiply: 5.063
     update_interval: never
 
 script:
