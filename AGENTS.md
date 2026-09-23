@@ -65,6 +65,7 @@ Shared by sender and receiver — change both together. **The sender half is imp
 - Automations: `Postbox: post arrived` (latch + one notification per latch, with a "Collected" action button), `Postbox: collected` (the button clears the latch; clearing the latch anywhere removes the notification), `Postbox: heartbeat missed` (online goes off), `Postbox: low battery` (3.5 V, 3.4 V). Notifications go to `notify.mobile_app_sancho_iphone`; "post arrived" also to `notify.mobile_app_iphone_iot`.
 - Automations that react to receiver entities use `not_from`/`not_to: [unknown, unavailable]` so a receiver reconnect is not a phantom delivery.
 - Dashboard card: `../configs/post_box_dashboard_card.yaml`, pasted into the UI-managed Overview.
+- **Deployed 2026-09-23** (md5 `899c8a4d`): `check_config` clean, the three reloads returned 200, all eleven entities exist, no log errors. The sensors read `unknown` until the next packet. Not yet tested end to end with a reed touch. The old Zigbee `New Post Arrived` automation is deleted.
 
 ## Layout & build
 `receiver.yaml` works on the bench (2026-09-18). Layout:
