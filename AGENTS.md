@@ -47,10 +47,13 @@ Pinouts, power paths, and revision differences, read off Heltec's schematics: **
 
 ## Packet contract
 Shared by sender and receiver — change both together. **The sender half is implemented and bench-tested** (`sender.yaml`, 2026-09-22); the receiver half is AXP-197.
-- Node: `{node_id, seq, event: "flap", vbat_mV}` on reed wake; `{node_id, seq, event: "heartbeat", vbat_mV, uptime_s}` on timer wake. The receiver adds `rssi`/`snr`.
+- Node: `{node_id, seq, event: "flap", vbat_mV}` on reed wake; `{node_id, seq, event: "heartbeat", vbat_mV, wakes}` on timer wake. The receiver adds `rssi`/`snr`.
 - Bench test: `{node_id, seq, event: "test", vbat_mV}` every 10 s, USB powered — `sender-sleep-test.yaml` sends one of these per wake.
 - `seq` survives deep sleep (ESPHome `restore_value`), so a gap at the receiver means a lost packet, not a reboot.
-- **`uptime_s` is always 0 and should go.** Every wake is a fresh boot, so it measures the 0.4 s since this boot, not the node's life. Decide before AXP-197 fixes the receiver around it: drop the field, or replace it with a wake counter, which would actually carry information. Change `sender.yaml` and the receiver together.
+- **`uptime_s` was replaced by `wakes`** (2026-09-23). Uptime was always 0 — deep sleep makes every wake a fresh boot. `wakes` counts every wake including the silent ones, so `wakes` climbing much faster than `seq` between two heartbeats means something is waking the node without producing a packet: a bouncing flap, or one jammed and released. Both counters survive deep sleep and reset only on power loss.
+- **The receiver decodes the JSON; it does not interpret it.** `receiver.yaml` splits a packet into `Last event`, `Post battery`, `Packet seq`, `Node wakes`, `Last RSSI`, `Last SNR`, keeps the raw text in `Last packet`, and drops anything whose `node_id` is not `postbox`. Latching, notification and alerting stay in HA (AXP-196), so behaviour changes still cost no reflash.
+- **HA automates on the `Post box` event entity, not on `Last event`.** Two flaps in a row publish the same string, so a text sensor produces no state change and the second letter is invisible. The event entity fires every time.
+- `receiver.yaml` needs a bare `json:` block. Nothing else in it pulls ArduinoJson in, and without it `json::parse_json` does not compile.
 
 ## Home Assistant side (AXP-196)
 - The receiver only reports raw packets. Latching, notification, and alerts live in HA, so logic changes need no reflash.

@@ -7,7 +7,7 @@
 #
 # What it sends:
 #   reed wake  -> {"node_id":"postbox","seq":N,"event":"flap","vbat_mV":...}
-#   timer wake -> {"node_id":"postbox","seq":N,"event":"heartbeat","vbat_mV":...,"uptime_s":...}
+#   timer wake -> {"node_id":"postbox","seq":N,"event":"heartbeat","vbat_mV":...,"wakes":N}
 #   power-on / brown-out -> nothing. A slammed door must not look like a letter.
 
 substitutions:
@@ -20,7 +20,9 @@ esphome:
   on_boot:
     priority: -100
     then:
-      - lambda: id(wake_cause) = (int) esp_sleep_get_wakeup_cause();
+      - lambda: |-
+          id(wake_cause) = (int) esp_sleep_get_wakeup_cause();
+          id(wakes) += 1;
 
       # Power-on says nothing on the radio, which leaves the switch with no
       # feedback at all. Three slow blinks mean "alive, going to sleep" — the
@@ -104,6 +106,13 @@ globals:
     type: int
     restore_value: false
     initial_value: "0"
+  # Every wake, including the silent ones. `wakes` climbing far faster than `seq`
+  # between two heartbeats means something is waking the node without producing a
+  # packet — a flap that keeps bouncing, or one held open and released repeatedly.
+  - id: wakes
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
 
 binary_sensor:
   - platform: gpio
@@ -184,8 +193,8 @@ script:
             int n;
             if (event == "heartbeat") {
               n = snprintf(buf, sizeof(buf),
-                  "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"heartbeat\",\"vbat_mV\":%d,\"uptime_s\":%u}",
-                  (unsigned) id(seq), mv, (unsigned) (millis() / 1000));
+                  "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"heartbeat\",\"vbat_mV\":%d,\"wakes\":%u}",
+                  (unsigned) id(seq), mv, (unsigned) id(wakes));
             } else {
               n = snprintf(buf, sizeof(buf),
                   "{\"node_id\":\"postbox\",\"seq\":%u,\"event\":\"%s\",\"vbat_mV\":%d}",

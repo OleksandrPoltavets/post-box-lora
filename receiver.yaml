@@ -1,5 +1,7 @@
 # Receiver: Heltec Wi-Fi LoRa 32 V3.2 (ESP32-S3FN8 + SX1262, 868 MHz), USB powered.
-# Listens for sender packets and passes them to HA raw. Logic lives in HA (AXP-196).
+# Listens for sender packets, splits the JSON into entities, and hands them to HA.
+# Decoding lives here; *logic* — latching, notifying, alerting — lives in HA (AXP-196),
+# so a change of mind about behaviour costs no reflash.
 # Pins: docs/hardware/README.md. Never power this board without the SMA antenna fitted.
 
 esphome:
@@ -42,6 +44,10 @@ wifi:
 
 captive_portal:
 
+# Pulls in ArduinoJson so on_packet can decode the sender's payload. Nothing else
+# in this config needs it, so without this line json::parse_json will not compile.
+json:
+
 spi:
   clk_pin: GPIO9
   mosi_pin: GPIO10
@@ -74,12 +80,73 @@ sx126x:
           id(last_rssi).publish_state(rssi);
           id(last_snr).publish_state(snr);
 
+          // Radio-level CRC is on, so a packet that arrives is intact — but it may
+          // still be from something else on 868.1. Anything that is not our node's
+          // JSON is logged and dropped, never published as a delivery.
+          bool ok = json::parse_json(s, [](JsonObject root) -> bool {
+            const char *node = root["node_id"].as<const char *>();
+            const char *event = root["event"].as<const char *>();
+            if (node == nullptr || event == nullptr || strcmp(node, "postbox") != 0)
+              return false;
+
+            id(last_event).publish_state(event);
+            if (root["vbat_mV"].is<int32_t>())
+              id(battery_mv).publish_state(root["vbat_mV"].as<int32_t>());
+            if (root["seq"].is<uint32_t>())
+              id(packet_seq).publish_state(root["seq"].as<uint32_t>());
+            // heartbeat only
+            if (root["wakes"].is<uint32_t>())
+              id(wake_count).publish_state(root["wakes"].as<uint32_t>());
+            return true;
+          });
+
+          if (!ok) {
+            ESP_LOGW("post", "packet is not ours, dropped: %s", s.c_str());
+            return;
+          }
+
+          // The event entity is what HA automates on. A text sensor cannot do this
+          // job: two flaps in a row publish the same string, so HA sees no state
+          // change and the second letter is invisible. An event fires every time.
+          std::string ev = id(last_event).state;
+          if (ev == "flap" || ev == "heartbeat" || ev == "test")
+            id(post_event).trigger(ev);
+
 text_sensor:
   - platform: template
     id: last_packet
     name: "Last packet"
+  - platform: template
+    id: last_event
+    name: "Last event"
+
+event:
+  - platform: template
+    id: post_event
+    name: "Post box"
+    device_class: button
+    event_types:
+      - flap
+      - heartbeat
+      - test
 
 sensor:
+  - platform: template
+    id: battery_mv
+    name: "Post battery"
+    unit_of_measurement: mV
+    accuracy_decimals: 0
+    state_class: measurement
+  - platform: template
+    id: packet_seq
+    name: "Packet seq"
+    accuracy_decimals: 0
+  # Wakes climbing much faster than seq means the node is waking without sending —
+  # a bouncing or jammed flap. Both counters reset only when the node loses power.
+  - platform: template
+    id: wake_count
+    name: "Node wakes"
+    accuracy_decimals: 0
   - platform: template
     id: last_rssi
     name: "Last RSSI"
@@ -111,9 +178,12 @@ display:
     update_interval: 1s
     lambda: |-
       it.print(0, 0, id(small), "post-box receiver");
-      if (id(last_packet).has_state()) {
-        it.print(0, 14, id(small), id(last_packet).state.c_str());
-        it.printf(0, 28, id(small), "RSSI %.0f  SNR %.1f", id(last_rssi).state, id(last_snr).state);
+      if (id(last_event).has_state()) {
+        it.printf(0, 14, id(small), "%s  seq %.0f", id(last_event).state.c_str(), id(packet_seq).state);
+        it.printf(0, 26, id(small), "batt %.0f mV", id(battery_mv).state);
+        it.printf(0, 38, id(small), "RSSI %.0f  SNR %.1f", id(last_rssi).state, id(last_snr).state);
+        if (id(wake_count).has_state())
+          it.printf(0, 50, id(small), "wakes %.0f", id(wake_count).state);
       } else {
         it.print(0, 14, id(small), "waiting for packet");
       }
