@@ -59,9 +59,12 @@ Shared by sender and receiver — change both together. **The sender half is imp
 
 ## Home Assistant side (AXP-196)
 - The receiver only reports raw packets. Latching, notification, and alerts live in HA, so logic changes need no reflash.
-- Planned entities: `input_boolean.post_in_box` (set on `flap`, cleared manually when collected), `sensor.post_battery_mv`, `sensor.post_last_seen`. Alert when no heartbeat for 25–26 h.
-- Automations that react to state changes use `not_from: [unknown, unavailable]` so a receiver reconnect is not a phantom delivery.
-- HA config changes are staged in the parent repo's `configs/` and deployed per `../AGENTS.md`, not in this repo.
+- **All of it is one package:** `../configs/packages/post_box.yaml` (parent repo), live as `/opt/homeassistant/config/packages/post_box.yaml`. That folder is owned by `axp`, so no `sudo install`. Reload input booleans, template entities and automations after a change; no restart.
+- Entities: `input_boolean.post_in_box` (latched by a flap, cleared by hand), `sensor.postbox_battery` (V), `sensor.postbox_battery_level` (%, 3.3–4.2 V linear), `sensor.postbox_last_seen`, `sensor.postbox_rssi`, `sensor.postbox_snr`, `binary_sensor.postbox_online` (a packet within 25 h). The `postbox_` prefix is deliberate: `sensor.post_box_battery` and `sensor.post_box_last_seen` already exist from the abandoned Zigbee sensor.
+- The sensors are trigger-based templates on the receiver's entities, so they keep the last good value through a receiver reboot and an HA restart.
+- Automations: `Postbox: post arrived` (latch + one notification per latch, with a "Collected" action button), `Postbox: collected` (the button clears the latch; clearing the latch anywhere removes the notification), `Postbox: heartbeat missed` (online goes off), `Postbox: low battery` (3.5 V, 3.4 V). Notifications go to `notify.mobile_app_sancho_iphone`; "post arrived" also to `notify.mobile_app_iphone_iot`.
+- Automations that react to receiver entities use `not_from`/`not_to: [unknown, unavailable]` so a receiver reconnect is not a phantom delivery.
+- Dashboard card: `../configs/post_box_dashboard_card.yaml`, pasted into the UI-managed Overview.
 
 ## Layout & build
 `receiver.yaml` works on the bench (2026-09-18). Layout:
