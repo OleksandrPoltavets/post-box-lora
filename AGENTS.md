@@ -101,6 +101,7 @@ Shared by sender and receiver — change both together. **The sender half is imp
 - **Identify the board by MAC before flashing.** Sender `ac:a7:04:06:1c:38`, receiver `e8:3d:c1:e2:b7:ec`; read with `python -m esptool --port <dev> read-mac`. The `/dev/cu.usbserial-*` names are assigned in plug order and **swapped between two sessions on 2026-09-23** — flashing the wrong config onto a board is one careless assumption away.
 - **Bench tip:** override the heartbeat rather than editing the file — `esphome -s heartbeat_interval 30s compile sender.yaml`. **`esphome upload` does not rebuild**, so compile with the same `-s` first or you will flash the previous binary. An hour went into that on 2026-09-22.
 - HA: entity appears, latch survives an HA restart, heartbeat-missed alert fires.
+- **HA validated 2026-09-23 (AXP-196 closed):** flap → latch on, count +1, notification on both phones; a second flap after 10 s → "2 letters waiting"; Collected (phone or dashboard) → latch off, count 0, notification cleared; latch held through an HA restart. Not yet seen live: the heartbeat-missed and low-battery alerts, and the restart phantom-flap fix (next restart). If Collected stops resetting the count, check that `Postbox: collected` is enabled — it was found switched off once, cause unknown.
 
 ## Git
 - Own repo: `OleksandrPoltavets/post-box-lora` (private). It sits inside the `homeassistant` workspace but is gitignored there — commit here, not at the root.
