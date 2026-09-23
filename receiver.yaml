@@ -90,8 +90,14 @@ sx126x:
               return false;
 
             id(last_event).publish_state(event);
-            if (root["vbat_mV"].is<int32_t>())
-              id(battery_mv).publish_state(root["vbat_mV"].as<int32_t>());
+            if (root["vbat_mV"].is<int32_t>()) {
+              int32_t mv = root["vbat_mV"].as<int32_t>();
+              id(battery_mv).publish_state(mv);
+              // NCR18650B mapped linearly: 4.2 V = 100 %, 3.3 V = 0 %. Close enough
+              // for a "charge it soon" gauge; the mV sensor is the one to trust.
+              float pct = (mv - 3300) / 9.0f;
+              id(battery_pct).publish_state(roundf(std::max(0.0f, std::min(100.0f, pct))));
+            }
             if (root["seq"].is<uint32_t>())
               id(packet_seq).publish_state(root["seq"].as<uint32_t>());
             // heartbeat only
@@ -105,9 +111,19 @@ sx126x:
             return;
           }
 
-          auto now = id(ha_time).now();
-          if (now.is_valid())
+          // Link margin = RSSI above the SX1262's sensitivity at SF7 / 125 kHz,
+          // about -124 dBm. The closed-box range test had ~60 dB (AXP-195); below
+          // 10 dB a wet day or a parked van can start losing packets.
+          float margin = rssi + 124.0f;
+          id(signal_word).publish_state(margin >= 40 ? "Excellent" : margin >= 25 ? "Good"
+                                        : margin >= 10 ? "Fair" : "Poor");
+
+          auto now = id(sntp_time).now();
+          if (now.is_valid()) {
             id(last_rx_hhmm) = now.strftime("%H:%M");
+            if (id(last_event).state == "flap")
+              id(last_flap_hhmm) = now.strftime("%H:%M");
+          }
 
           // The event entity is what HA automates on. A text sensor cannot do this
           // job: two flaps in a row publish the same string, so HA sees no state
@@ -116,30 +132,27 @@ sx126x:
           if (ev == "flap" || ev == "heartbeat" || ev == "test")
             id(post_event).trigger(ev);
 
-# For the OLED only. The time of the last packet, from HA's clock.
+# The time of the last packet and the last flap, for the OLED. SNTP, not HA's
+# clock: the sender/receiver pair must keep working when HA is down.
 time:
-  - platform: homeassistant
-    id: ha_time
+  - platform: sntp
+    id: sntp_time
+    timezone: CET-1CEST,M3.5.0,M10.5.0/3
 
 globals:
   - id: last_rx_hhmm
     type: std::string
     restore_value: false
-
-# HA's view, read back for the OLED only (internal: not re-published to HA). The
-# latch, the count, battery % and the signal word are all decided in HA
-# (configs/packages/post_box.yaml), so the screen cannot drift from the phone.
-binary_sensor:
-  - platform: homeassistant
-    id: ha_post_in_box
-    entity_id: input_boolean.post_in_box
-    internal: true
+  - id: last_flap_hhmm
+    type: std::string
+    restore_value: false
 
 text_sensor:
-  - platform: homeassistant
-    id: ha_signal
-    entity_id: sensor.postbox_signal
-    internal: true
+  # Plain-words link quality. Thresholds live here only; HA copies the value.
+  - platform: template
+    id: signal_word
+    name: "Signal"
+    icon: mdi:signal-cellular-3
   # The raw JSON, for debugging only; the fields below are what to read.
   - platform: template
     id: last_packet
@@ -162,14 +175,13 @@ event:
       - test
 
 sensor:
-  - platform: homeassistant
-    id: ha_deliveries
-    entity_id: counter.post_deliveries
-    internal: true
-  - platform: homeassistant
-    id: ha_battery_pct
-    entity_id: sensor.postbox_battery_level
-    internal: true
+  - platform: template
+    id: battery_pct
+    name: "Post battery level"
+    device_class: battery
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
   - platform: template
     id: battery_mv
     name: "Post battery"
@@ -235,38 +247,20 @@ display:
     reset_pin: GPIO21
     address: 0x3C
     update_interval: 1s
-    # Headline: HA's latch and count. Then battery, signal, last packet.
-    # Falls back to the board's own values while HA is not connected.
+    # Receiver-only data: works with HA down. The "post waiting" latch and count
+    # live in HA (they need the Collected tap), so the headline is the time of the
+    # last flap since this board booted.
     lambda: |-
-      if (id(ha_post_in_box).has_state()) {
-        if (id(ha_post_in_box).state) {
-          float n = id(ha_deliveries).state;
-          if (!std::isnan(n) && n > 1)
-            it.printf(0, 0, id(big), "POST x%.0f", n);
-          else
-            it.print(0, 0, id(big), "POST!");
-        } else {
-          it.print(0, 0, id(big), "No post");
-        }
-      } else {
-        it.print(0, 0, id(big), "Post box");
-      }
+      if (!id(last_flap_hhmm).empty())
+        it.printf(0, 0, id(big), "Post %s", id(last_flap_hhmm).c_str());
+      else
+        it.print(0, 0, id(big), "No post yet");
 
       if (!id(last_event).has_state()) {
         it.print(0, 22, id(small), "waiting for packet");
         return;
       }
 
-      float pct = id(ha_battery_pct).state;
-      if (!std::isnan(pct))
-        it.printf(0, 22, id(small), "Batt %.0f%%  %.2fV", pct, id(battery_mv).state / 1000.0f);
-      else
-        it.printf(0, 22, id(small), "Batt %.2fV", id(battery_mv).state / 1000.0f);
-
-      const std::string &sig = id(ha_signal).state;
-      if (id(ha_signal).has_state() && sig != "unknown" && sig != "unavailable")
-        it.printf(0, 36, id(small), "Signal %s", sig.c_str());
-      else
-        it.printf(0, 36, id(small), "RSSI %.0f  SNR %.1f", id(last_rssi).state, id(last_snr).state);
-
-      it.printf(0, 50, id(small), "%s %s", id(last_event).state.c_str(), id(last_rx_hhmm).c_str());
+      it.printf(0, 22, id(small), "Batt %.0f%%  %.2fV", id(battery_pct).state, id(battery_mv).state / 1000.0f);
+      it.printf(0, 36, id(small), "Signal %s", id(signal_word).state.c_str());
+      it.printf(0, 50, id(small), "%s %s  #%.0f", id(last_event).state.c_str(), id(last_rx_hhmm).c_str(), id(packet_seq).state);
