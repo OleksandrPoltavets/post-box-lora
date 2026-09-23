@@ -113,18 +113,22 @@ sx126x:
             id(post_event).trigger(ev);
 
 text_sensor:
+  # The raw JSON, for debugging only; the fields below are what to read.
   - platform: template
     id: last_packet
     name: "Last packet"
+    icon: mdi:code-json
+    entity_category: diagnostic
   - platform: template
     id: last_event
     name: "Last event"
+    icon: mdi:mailbox-open-up
 
 event:
   - platform: template
     id: post_event
     name: "Post box"
-    device_class: button
+    icon: mdi:mailbox
     event_types:
       - flap
       - heartbeat
@@ -134,28 +138,45 @@ sensor:
   - platform: template
     id: battery_mv
     name: "Post battery"
+    icon: mdi:battery
+    device_class: voltage
     unit_of_measurement: mV
     accuracy_decimals: 0
     state_class: measurement
   - platform: template
     id: packet_seq
     name: "Packet seq"
+    icon: mdi:counter
+    entity_category: diagnostic
     accuracy_decimals: 0
+    # HA formats a number only when it has a unit or a state_class; without one
+    # this shows "115.0". total_increasing is also the truth: it resets on power loss.
+    state_class: total_increasing
   # Wakes climbing much faster than seq means the node is waking without sending —
   # a bouncing or jammed flap. Both counters reset only when the node loses power.
   - platform: template
     id: wake_count
     name: "Node wakes"
+    icon: mdi:sleep-off
+    entity_category: diagnostic
     accuracy_decimals: 0
+    state_class: total_increasing
   - platform: template
     id: last_rssi
     name: "Last RSSI"
+    icon: mdi:radio-tower
+    entity_category: diagnostic
+    device_class: signal_strength
     unit_of_measurement: dBm
+    state_class: measurement
     accuracy_decimals: 0
   - platform: template
     id: last_snr
     name: "Last SNR"
+    icon: mdi:sine-wave
+    entity_category: diagnostic
     unit_of_measurement: dB
+    state_class: measurement
     accuracy_decimals: 1
   - platform: wifi_signal
     name: "WiFi Signal"
