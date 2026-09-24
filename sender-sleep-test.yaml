@@ -13,6 +13,16 @@ esphome:
   on_boot:
     priority: -100
     then:
+      # Two short blinks = "I booted". The only sign of life on battery, since
+      # the serial log needs USB. ~0.4 s of LED does not move the sleep number.
+      - output.turn_on: led
+      - delay: 150ms
+      - output.turn_off: led
+      - delay: 150ms
+      - output.turn_on: led
+      - delay: 150ms
+      - output.turn_off: led
+
       # ADC_Ctrl LOW switches the divider on; HIGH switches it off again.
       - output.turn_off: adc_ctrl
       - delay: 10ms
@@ -120,6 +130,9 @@ output:
   - platform: gpio
     id: vext_ctrl
     pin: GPIO36
+  - platform: gpio
+    id: led
+    pin: GPIO35
 
 sensor:
   - platform: adc
