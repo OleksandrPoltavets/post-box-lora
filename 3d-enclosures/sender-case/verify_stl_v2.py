@@ -102,11 +102,14 @@ dv = mesh.contains([[div_x, C.board_cy, C.FLOOR + 3.0],
 want("divider is solid beside the board", bool(dv[0]))
 want("no divider past the board's far end", not bool(dv[1]) and not bool(dv[2]))
 
-# two reed slots through the service wall
-slots = mesh.contains([[x, C.OUT_L / 2 - C.END_WALL / 2, C.REED_Z] for x in C.reed_xs]
-                      + [[C.term_cx, C.OUT_L / 2 - C.END_WALL / 2, C.REED_Z]])
-want("both reed slots are open", not any(slots[:2]))
-want("wall stands between the two reed slots", bool(slots[2]))
+# one 8 mm hole through the service wall for the reed jack, and wall round it
+wy = C.OUT_L / 2 - C.END_WALL / 2
+r = C.JACK_D / 2
+jack = mesh.contains([[C.JACK_CX, wy, C.JACK_Z],
+                      [C.JACK_CX + r - 0.3, wy, C.JACK_Z], [C.JACK_CX, wy, C.JACK_Z - r + 0.3],
+                      [C.JACK_CX + r + 0.5, wy, C.JACK_Z], [C.JACK_CX, wy, C.JACK_Z - r - 0.5]])
+want("reed jack hole is open, 8 mm across", not any(jack[:3]))
+want("wall is solid just outside the jack hole", all(jack[3:]))
 
 # the board's USB end really has a pocket to slide into
 sink_y = -C.INNER_L / 2 - C.BOARD_SINK / 2
@@ -210,26 +213,17 @@ want("divider is whole up to its top, away from the pocket", bool(roof[1]))
 want("outer pocket has a roof over it", bool(roof[2]))
 want("outer wall is whole at the rim, so the lid still seats", bool(roof[3]))
 
-# the end stop, the terminal nest and the antenna's straight run: probe the solid itself
+# the end stop and the antenna's straight run: probe the solid itself
 board_top = C.FLOOR + C.BOARD_POST_H + C.PCB_T + 1.0
 stop_mid = (C.stop_x0 + C.stop_x1) / 2
-nest_x = C.TERM_L / 2 + C.NEST_CLR + C.NEST_RIB / 2
 probe = mesh.contains([
     [stop_mid, C.stop_face + 1.0, board_top],          # 0 the stop itself
     [stop_mid, C.stop_face - 1.0, board_top],          # 1 where the board's end sits
-    [C.term_cx, C.term_cy, C.FLOOR + 1.5],             # 2 where the block sits
-    [C.term_cx - nest_x, C.term_cy, C.FLOOR + 1.5],    # 3 nest rib, antenna side
-    [C.term_cx + nest_x, C.term_cy, C.FLOOR + 1.5],    # 4 nest rib, wall side
-    [C.term_cx, C.stop_face + 2.0 + 0.3, C.FLOOR + 1.5],   # 5 just past the stop's back
-    [C.term_cx, C.stop_face + 2.0 - 0.3, C.FLOOR + 1.5],   # 6 just inside the stop's back
+    [C.JACK_CX, (C.stop_face + 2.0 + C.INNER_L / 2) / 2, C.FLOOR + 1.0],  # 2 no terminal nest
 ])
 want("end stop is solid where it holds the board", bool(probe[0]))
 want("the board's own space is clear in front of it", not bool(probe[1]))
-want("terminal nest is hollow where the block goes", not bool(probe[2]))
-want("nest rib on the antenna side is solid", bool(probe[3]))
-want("nest rib on the wall side is solid", bool(probe[4]))
-want("no gap between the stop and the terminal",
-     bool(probe[6]) and not bool(probe[5]))
+want("floor is clear behind the jack: no terminal nest left", not bool(probe[2]))
 
 # the antenna's stiff 19 mm must meet nothing at all
 # v2: the 9 mm body for its first 4 mm, then the thinner stiff tail

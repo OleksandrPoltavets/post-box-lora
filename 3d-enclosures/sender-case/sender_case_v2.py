@@ -10,7 +10,8 @@ because its base is already built and glued. What v2 changes:
     now rests on two short posts at its USB end, ahead of pin 1, and a bar across its far end
     between the two pin rows
   - the USB hole behind the plug dish is cut to the socket, so the box does not show through
-  - a 3-pin terminal (GPIO4, GND, GPIO5) and two reed cable slots, for the second reed
+  - the reeds plug into a 3.5 mm panel jack in one 8 mm hole, where v1 had its reed wire
+    slot. No screw terminal inside any more
   - the divider is 1 mm above the PCB instead of 12 mm tall, and 1 mm thinner on its cell
     side, which the cell bay gets
 The lid only changes by that 1 mm in its cell notch: the board and the RF can have not moved.
@@ -20,7 +21,7 @@ Every fit is a number below. After a test fit, change the number and re-run.
 Layout, looking into the open base:
   -X  cell bay (18650, tabs folded, taped)
   +X  board bay (board on end posts and a far-end bar, two lid pads on its RF can)
-  +Y  service end: SMA bulkhead, 3-pin screw terminal, two reed cable slots
+  +Y  service end: SMA bulkhead, 3.5 mm reed jack
   -X  wall at the USB end: the power switch lever
   Screws hide in the two thick end walls — no ears outside.
 """
@@ -80,15 +81,6 @@ BAT_RELIEF_FLOOR = 0.8                        # the socket sits close enough to 
                                               # reach into the sink pocket, so that pocket is
                                               # opened downward to this height above the floor
 CELL_D, CELL_L = 18.5, 66.5                   # 18650 with tabs folded
-TERM_L, TERM_W, TERM_H = 15.0, 7.6, 10.0      # KF301 3-pin, 5 mm pitch: GPIO4, GND, GPIO5.
-                                              # Width and height as the 2-pin measured 2026-09-20
-TERM_PINS, TERM_PIN_PITCH = 3, 5.0            # its PCB pins; snip them, these are the reliefs
-NEST_CLR, NEST_RIB = 0.3, 1.2                 # slack each side of the block, and the rib that
-                                              # holds it. The rib is three printed lines wide
-                                              # and merges into the bay wall on the outer side
-# The block butts the board's end stop — no gap at all — so all the spare length ends up
-# BEHIND it, where the reed wires come through the wall and have to bend into the clamp.
-# TERM_BACK is what is left over, not a number we pick.
 SW_L, SW_H, SW_D = 15.0, 5.7, 5.5             # slide switch body, measured 2026-09-20
 SW_LUG_L = 19.5                               # length over the two mounting lugs
 SW_ACT_L, SW_ACT_H, SW_ACT_OUT = 3.0, 3.0, 4.0  # lever: section, and how far it stands proud
@@ -136,7 +128,7 @@ DIVIDER_H = BAT_CONN_H + BAT_LEAD + PCB_T + 1.0   # v2: 1 mm above the PCB's top
 BAY_W = CELL_D + GAP + DIVIDER_THIN
 INNER_W = BAY_W + DIVIDER + BOARD_BAY_W
 CAP_ROOM = (CAP_D + 3.0) if CAP_D else 0.0
-# the service end must hold the antenna connector's straight run beside the terminal
+# the service end must hold the antenna connector's straight run beside the reed jack
 INNER_L = max(CELL_L + GAP + CAP_ROOM + SW_ROOM,
               BOARD_L - BOARD_SINK + GAP + ANT_RUN)
 INNER_H = CELL_D + 2.0                        # the cell is the tall part
@@ -165,9 +157,6 @@ PAD_AT = (21.0, 35.0)                         # pad centres from the USB end. Bo
 PRESS_PAD_H = INNER_H - BOARD_POST_H - PCB_T - CAN_H - 0.3
 
 # --- holes and rounding ---------------------------------------------------
-REED_WIRE_D = 1.4                             # the reed's two wires
-REED_SLOT_W = 2 * REED_WIRE_D + 1.2           # oval: they enter side by side, 0.6 mm a side
-REED_SLOT_H = REED_WIRE_D + 0.8
 USB_W = USB_SOCKET_W + 2 * USB_CLR            # opening for a USB-C plug, -Y end wall
 USB_H = USB_SOCKET_H + 2 * USB_CLR            # both derived from the socket, not guessed
 PCB_EDGE_FLAT = 2.0                           # flat strip along each long edge, underside:
@@ -236,23 +225,21 @@ THIN_STEM = 0.095                             # Arial regular, same
 # the strip between the board's far end and that same wall.
 board_cy = -(INNER_L / 2 + BOARD_SINK - BOARD_L / 2)
 cell_cy = INNER_L / 2 - GAP / 2 - CELL_L / 2
-# Service end, left to right: the SMA bulkhead hard against the divider, then the screw
-# terminal out at the side wall. The antenna sits as near the cell as it can: its first 19 mm
+# Service end, left to right: the SMA bulkhead, then the reed jack. The antenna sits as near the cell as it can: its first 19 mm
 # will not bend, so that run has to stay in the empty strip between the board's end and this
 # wall, and the divider is 12 mm tall — the connector body has to clear it.
 # v2: no divider here, so the SMA is placed off the cell itself, centred in its bay. The bay
 # is 1 mm wider than the cell needs; at this end, glue the cell mid-bay, not towards the board
 ant_cx = -(INNER_W / 2) + BAY_W / 2 + CELL_D / 2 + ANT_BODY_D / 2 + 0.5
-term_cx = INNER_W / 2 - NEST_CLR - NEST_RIB - TERM_L / 2  # outer rib merges into the wall
 ant_cz = FLOOR + INNER_H / 2
-# the reed slots, and the two labels on that wall. REED goes in the strip below the antenna's
-# washer seat; ANT goes beside the hole, over the cell bay, where the wall is empty.
-REED_Z = FLOOR + 6.0
-REED_SLOT_DX = 3.2                            # v2: two slots, one per reed cable, this far
-                                              # either side of the terminal's centre
-reed_label_cz = R_EDGE + 0.5 + MARK_SIZE / 2
-reed_label_cx = term_cx - 2.5
-reed_xs = [term_cx - REED_SLOT_DX, term_cx + REED_SLOT_DX]
+# the reed jack, and the two labels on that wall. ANT goes beside the SMA, over the cell bay,
+# where the wall is empty; REED goes above the jack.
+JACK_D = 8.0                                  # v2: a 3.5 mm panel jack, one hole. The operator
+                                              # drilled 8 mm into the v1 case for it, 2026-09-24
+JACK_CX = INNER_W / 2 - 9.0                   # where v2 had its two reed slots, which is also
+JACK_Z = FLOOR + 6.0                          # where v1 had its one: the same wall height
+reed_label_cz = JACK_Z + JACK_D / 2 + 0.8 + MARK_SIZE / 2
+reed_label_cx = JACK_CX
 # antenna pass-through: hard into the USB-end corner of the divider, beside the switch and
 # short of the rib that holds the cell off that corner
 # it starts flush with the USB end wall's inner face and goes no further: any earlier and it
@@ -268,7 +255,7 @@ board_cx = (INNER_W / 2) - BOARD_BAY_W / 2
 stop_x0 = ant_cx + ANT_TAIL_D / 2 + 1.0       # only the thin tail passes the stop
 stop_x1 = INNER_W / 2                         # runs out to the bay wall: past the PCB's
                                               # rounded corner it presses nothing, but it
-                                              # braces the wall and backs the terminal
+                                              # braces the wall
 # how far the stop's face stands off the board's nominal end
 # the button pockets, as distances from the board's USB end. They start at the cavity wall:
 # nearer than that the board is inside its sink pocket, which is widened to suit instead.
@@ -286,9 +273,6 @@ BOARD_FIT = 0.8                               # slack between the board's far en
                                               # 0.5 mm was too mean once the bias went away: the
                                               # board has to drop in past the stop, not slide
 stop_face = board_cy + BOARD_L / 2 + BOARD_FIT - PRINT_BIAS
-# terminal: hard against the back of the stop
-term_cy = stop_face + 2.0 + TERM_W / 2
-TERM_BACK = INNER_L / 2 - (term_cy + TERM_W / 2)
 board_y0 = board_cy - BOARD_L / 2              # the board's USB end
 board_y1 = board_cy + BOARD_L / 2              # and its far end
 div_y1 = board_y1                             # v2: the divider stops at the board's far end
@@ -381,16 +365,6 @@ def base():
              FLOOR + (FLOOR + BOARD_POST_H + PCB_T + 4.0 - FLOOR) / 2) * Box(
         stop_w, 2.0, BOARD_POST_H + PCB_T + 4.0)
 
-    # screw terminal nest, out at the side wall and hard against the back of the end stop.
-    # The stop is its fourth wall, so the nest is only two side ribs.
-    for sx in (-1, 1):
-        p += Pos(term_cx + sx * (TERM_L / 2 + NEST_CLR + NEST_RIB / 2), term_cy,
-                 FLOOR + 1.5) * Box(NEST_RIB, TERM_W + 1.2, 3.0)
-    # reliefs under the block's two pins, so a rough snip still sits flat
-    for i in range(TERM_PINS):
-        px = term_cx + (i - (TERM_PINS - 1) / 2) * TERM_PIN_PITCH
-        p -= Pos(px, term_cy, FLOOR - 0.6) * Box(2.6, 3.2, 1.2)
-
     # capacitor socket at the service end of the cell bay, plus a stop for the cell
     if CAP_D:
         cap_cy = INNER_L / 2 - CAP_ROOM / 2
@@ -399,9 +373,8 @@ def base():
         p += ring
         p += Pos(cell_cx, INNER_L / 2 - CAP_ROOM - 1.0, FLOOR + 3.0) * Box(BAY_W, 2.0, 6.0)
 
-    # reed cables enter behind the terminal, at its wire height: one slot per reed
-    for rx in reed_xs:
-        p -= Pos(rx, OUT_L / 2, REED_Z) * oval_hole(REED_SLOT_W, REED_SLOT_H, 3 * END_WALL)
+    # the reed jack's panel hole
+    p -= Pos(JACK_CX, OUT_L / 2, JACK_Z) * Rot(90, 0, 0) * Cylinder(JACK_D / 2, 3 * END_WALL)
 
     # slide switch: upright against the cell-side wall, in the corner by the cell's end,
     # beside the battery it switches. The wall is 2.4 mm there, so the lever clears it
@@ -450,7 +423,7 @@ def base():
     p += Pos(board_cx, board_y1 - BAR_L + bar_l / 2, FLOOR + BOARD_POST_H / 2) * Box(
         BOARD_W - 2 * BAR_IN, bar_l, BOARD_POST_H)
 
-    # SMA bulkhead in the service end wall, beside the terminal. Its straight run is the
+    # SMA bulkhead in the service end wall, beside the reed jack. Its straight run is the
     # open space between that wall and the end of the board.
     p -= Pos(ant_cx, OUT_L / 2, ant_cz) * d_hole(ANT_SMA_D, ANT_FLAT_W, 3 * END_WALL)
     # washer seats, 1 mm into each face of the wall
@@ -479,15 +452,14 @@ def base():
         "HTIT-WSL V3", PART_SIZE, PART_RAISE)
 
     # labels beside each opening, on the outside walls
-    # each label sits clear of its opening: below the two big recesses, above the reed slot
+    # each label sits clear of its opening: below the two big recesses, above the jack
     usb_top = usb_z + USB_DISH_H / 2
     marks = [
         ("USB-C", board_cx, -OUT_L / 2 + ENGRAVE, usb_top + 1.0 + MARK_SIZE / 2, FACE_NEG_Y),
         # ANT sits beside its hole, over the cell bay: under it there is no room, because
         # the washer seat is 10 mm across and the hole sits mid-wall.
         ("ANT", ant_label_cx, OUT_L / 2 - ENGRAVE, ant_cz, FACE_POS_Y),
-        # REED sits under its slot, in the band below the washer seat — the only strip of
-        # this wall wide enough for a four-letter word.
+        # REED sits above the jack: under it the wall is too low for a 5 mm word
         ("REED", reed_label_cx, OUT_L / 2 - ENGRAVE, reed_label_cz, FACE_POS_Y),
     ]
     for txt, x, y, z, facing in marks:
@@ -580,8 +552,7 @@ def check():
                             FLOOR + BOARD_POST_H + PCB_T / 2 + USB_SOCKET_H / 2,
                             SINK_W, BOARD_SINK,
                             PCB_T + USB_SOCKET_H + 0.9),
-        "reed holes": box(term_cx, OUT_L / 2, REED_Z,
-                          2 * REED_SLOT_DX + REED_SLOT_W, 3 * END_WALL, REED_SLOT_H),
+        "reed jack": box(JACK_CX, OUT_L / 2, JACK_Z, JACK_D, 3 * END_WALL, JACK_D),
     }
 
     fails = []
@@ -607,27 +578,19 @@ def check():
          (ant_cx - ANT_BODY_D / 2) - (cell_cx + CELL_D / 2), 0.4),
         ("divider ends before the antenna's straight run",
          (INNER_L / 2 - ANT_RUN) - div_y1, 0.4),
-        ("antenna body clear of the terminal nest in y",
-         (INNER_L / 2 - ANT_BODY_L) - (term_cy + (TERM_W + 1.2) / 2), 0.4),
         ("antenna body inside the bay", INNER_W / 2 - (ant_cx + ANT_BODY_D / 2), 0.4),
         ("antenna clear of the screw holes in x",
          (SCREW_DX - INSERT_D / 2) - (abs(ant_cx) + ANT_WASHER_D / 2), 0.4),
         ("washer seats leave wall between them",
          END_WALL - 2 * ANT_WASHER_T, 2.0),
-        ("reed slot clear of the washer seat",
-         (reed_xs[0] - REED_SLOT_W / 2) - (ant_cx + ANT_WASHER_D / 2), 0.4),
-        ("wall left between the two reed slots",
-         (reed_xs[1] - reed_xs[0]) - REED_SLOT_W, 1.6),
-        ("terminal nest inside the bay",
-         INNER_W / 2 - (term_cx + TERM_L / 2 + NEST_CLR + NEST_RIB), -0.05),
-        ("nest rib wide enough to print", NEST_RIB - 2 * NOZZLE, 0.3),
-        ("reed slot clear of the screw holes in x",
-         (SCREW_DX - INSERT_D / 2) - (reed_xs[1] + REED_SLOT_W / 2), 0.4),
-        ("reed slot fits two wires side by side",
-         REED_SLOT_W - 2 * REED_WIRE_D, 0.6),
-        ("reed slot not needlessly big",
-         2.5 - (REED_SLOT_W - 2 * REED_WIRE_D), 0.0),
-        ("reed slot tall enough", REED_SLOT_H - REED_WIRE_D, 0.6),
+        ("jack hole clear of the washer seat",
+         (JACK_CX - JACK_D / 2) - (ant_cx + ANT_WASHER_D / 2), 2.0),
+        ("jack hole on the flat part of the wall",
+         (OUT_W / 2 - R_SIDE) - (JACK_CX + JACK_D / 2), 1.0),
+        ("jack hole above the floor inside", (JACK_Z - JACK_D / 2) - FLOOR, 1.5),
+        ("jack hole clear of the rounded bottom rim", (JACK_Z - JACK_D / 2) - R_EDGE, 2.0),
+        ("room behind the wall for the jack body",
+         (INNER_L / 2) - (stop_face + 2.0), 12.0),
         # nothing thinner than the nozzle can be printed or engraved
         ("hole labels thick enough to print", MARK_SIZE * BOLD_STEM - NOZZLE, 0.05),
         ("ON / OFF thick enough to print", STATE_SIZE * BOLD_STEM - NOZZLE, 0.05),
@@ -654,11 +617,11 @@ def check():
         ("raised board name tall enough to feel", PART_RAISE - 2 * LAYER, 0.0),
         ("logo thick enough to print", LOGO_SIZE * THIN_STEM - NOZZLE, 0.05),
         ("thinnest printed wall is two lines wide", min(WALL, DIVIDER, 2.0) - 2 * NOZZLE, 0.4),
-        ("REED label sits below the washer seat",
-         (ant_cz - ANT_WASHER_D / 2) - (reed_label_cz + MARK_SIZE / 2), 0.4),
-        ("REED label sits below its slot",
-         (REED_Z - REED_SLOT_H / 2) - (reed_label_cz + MARK_SIZE / 2), 0.4),
-        ("REED label above the rim", (reed_label_cz - MARK_SIZE / 2) - R_EDGE, 0.4),
+        ("REED label clear of the jack hole",
+         (reed_label_cz - MARK_SIZE / 2) - (JACK_Z + JACK_D / 2), 0.6),
+        ("REED label clear of the washer seat in x",
+         (reed_label_cx - text_width("REED", MARK_SIZE) / 2) - (ant_cx + ANT_WASHER_D / 2), 0.3),
+        ("REED label under the rim", BASE_H - (reed_label_cz + MARK_SIZE / 2), 1.0),
         ("REED label fits the flat wall",
          (OUT_W / 2 - R_SIDE) - (reed_label_cx + text_width("REED", MARK_SIZE) / 2), 0.4),
         ("ANT label clear of the washer seat",
@@ -787,13 +750,6 @@ def check():
         ("board bottoms out in its pocket",
          0.01 - abs((board_cy - BOARD_L / 2) - (-INNER_L / 2 - BOARD_SINK)), 0.0),
         ("board pocket takes the PCB with slack", 0.6 - 0.3, 0.2),
-        ("terminal sits hard against the end stop",
-         0.01 - abs((term_cy - TERM_W / 2) - (stop_face + 2.0)), 0.0),
-        ("room behind the terminal for the reed wires", TERM_BACK, 3.0),
-        ("end stop backs the whole terminal",
-         min(term_cx - TERM_L / 2 - stop_x0, stop_x1 - (term_cx + TERM_L / 2)), 0.0),
-        ("antenna tail clear of the terminal nest",
-         (term_cx - TERM_L / 2 - NEST_CLR - NEST_RIB) - (ant_cx + ANT_TAIL_D / 2), 0.4),
         ("cell fits its bay", INNER_L - CELL_L - (CAP_ROOM if CAP_D else 0), 0.4),
         ("cell clears the lid", INNER_H - CELL_D, 0.4),
         # the lip narrows the top 3 mm of the cavity by a wall each side; the cell is round,

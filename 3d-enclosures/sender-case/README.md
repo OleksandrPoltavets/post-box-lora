@@ -45,8 +45,10 @@ assembly (2026-09-23) asked for:
 - **USB hole cut to the socket.** The 15 × 8.2 mm dish for the plug's moulding stays. The hole
   behind it is now the socket plus 0.2 mm (9.4 × 3.6 mm), so you cannot see into the box. The
   plug's metal shell is 8.3 × 2.4 mm and still passes.
-- **3-pin terminal (GPIO4, GND, GPIO5)**, 15 mm, and **two reed cable slots**, one for
-  each reed. Both reeds share the GND screw.
+- **The reeds plug into a 3.5 mm panel jack**, in one 8 mm hole where the reed wire slot
+  was, at the same height. There is no screw terminal and no nest for one. The operator drilled
+  the same 8 mm hole into the built v1 case on 2026-09-24. `REED` moves above the hole.
+  The wall has room for a second jack, but v2 has one.
 - The lid is the v1 lid with its cell notch 1 mm wider, for the wider cell bay. Print the v2
   lid with the v2 base.
 
