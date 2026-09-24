@@ -3,20 +3,28 @@
 Two printed parts for the sender: Heltec Wireless Stick Lite V3 (no headers) and one 18650
 with solder tabs. No bought hardware except four M3 self-tapping screws.
 
-## Ceiling holder — not printed yet
+## Ceiling holder — snap-fit version, printed and working (2026-09-24)
 
-`holder.py` → `sender-case-holder.stl`. A thin C-channel (2.4 mm plate, 1.6 mm walls)
-screwed under the letterbox roof with two 3.5 mm countersunk wood screws. The case hangs
-**lid down**, so the LED and the lettering face the floor. It slides in **USB end first**
-against a closed end. The service end stays open for the antenna and the reed cables.
-**Snap clip:** the last 30 mm of each lip is cut free of its wall and has a 2 mm hook on its
-tip. The lid pushes both tongues down on the way in, and the hooks spring up behind it. To
-take the case out, pull both tongue tips down and slide it out. 54.5 × 92.6 mm on the
-ceiling, and it hangs 30.2 mm. It fits v1 and v2. **Sized to the printed case**, measured
-closed on rev 2: 50.8 × 87.5 × 26.0 mm (model 50.7 × 87.7 × 25.9), with 0.25 mm a side.
-Fully built, the case weighs 111.7 g, so thin walls are enough. Print it standing on the closed end, with no supports. Edges are rounded:
-2 mm on the ceiling side, 1 mm on the lid side and inside, 0.8 mm at both ends. Larger
-rounds at the ends make the STL mesh open where they meet the long rounds.
+`holder.py` → `sender-case-holder.stl`. A **snap-fit cradle** under the letterbox roof, on two
+3.5 mm countersunk wood screws. The case hangs **lid down**, so the LED and the lettering face
+the floor. **Push it straight up:** the lid's long edges ride the 45° lead-ins of a hook along
+each wall, the walls spring apart, and the hooks snap under the lid. To take it out, pull the
+walls apart. **Both ends are open**, so the USB port, the antenna and the reed jack stay free.
+Four blocks just past the case's ends reach 3.9 mm in from the walls, past the case's 4 mm
+corner rounds, so it cannot slide along (0.3 mm play at most). The switch lever stands
+1.3 mm proud of the case's cell-side wall, so that holder wall has a **slot at the lever, open
+at the bottom**: the lever rises through it, and a finger reaches it there.
+
+It is as light as a 111.7 g case allows: 1.2 mm walls (three lines), a 2.0 mm ladder plate that
+just takes the countersinks, a middle rib that keeps the plate's window bridges near 20 mm, and
+four windows per wall. 9.6 cm³ of plastic, against 22.1 for the first slide-in version, whose
+side wall blocked the lever (the operator cut a hole in it). 53.5 × 91.8 mm on the ceiling,
+and it hangs 31.9 mm. **Sized to the printed case**, measured closed on rev 2: 50.6 × 87.6 ×
+25.9 mm (model 50.7 × 87.7 × 25.9), with 0.25 mm a side. Fits v1 and v2. **Print it lying on
+the ceiling plate, with no supports** (sliced 2026-09-24: 11.7 g, about 1 h). The hooks' 3 mm
+catch faces then overhang and may sag a little, and the walls bend across the layers when the
+case snaps in, at about 0.55 % strain, which PETG takes. Standing on the USB end with a brim
+also works; the STL is exported that way.
 
 ```bash
 uv run --with build123d python holder.py
