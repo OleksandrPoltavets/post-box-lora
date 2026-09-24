@@ -10,3 +10,6 @@ docs/hardware/vendor/
 # so running either leaves a .pyc behind. Two were tracked until 2026-09-21.
 __pycache__/
 *.pyc
+
+# Raw phone photos, ~13 MB. Too big for git; nothing links to them.
+docs/photos/
