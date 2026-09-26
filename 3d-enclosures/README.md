@@ -10,6 +10,9 @@ model is built around three bought parts we do not have and do not need — a ro
 USB-C panel socket, an SMA bulkhead with pigtail, and a 12 mm waterproof button. Without them
 the print has three open holes and nothing to mount in them. Kept for reference.
 
+`letterbox/` is not a part to print: it is a 3D view of the letterbox with the sensor as
+installed (2026-09-26). See its README.
+
 ## Source
 
 "Waterproof case for Meshtastic" by Marcus_13 — https://www.thingiverse.com/thing:7144010

@@ -1,0 +1,327 @@
+<title>Letterbox Reed Fit</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#E7EBE8; --panel:#F6F7F5; --ink:#1D2321; --muted:#5A6560; --line:#C6CEC9;
+  --brass:#8F6F1C; --scene:#D9DFDB; --magnet:#2B6CB0; --reed:#C8701A;
+  --f-disp:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#111513; --panel:#191E1C; --ink:#E3E8E5; --muted:#98A49E; --line:#2D3532;
+    --brass:#D2AA4C; --scene:#1A1F1D; --magnet:#5B9BE0; --reed:#E89A43;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111513; --panel:#191E1C; --ink:#E3E8E5; --muted:#98A49E; --line:#2D3532;
+  --brass:#D2AA4C; --scene:#1A1F1D; --magnet:#5B9BE0; --reed:#E89A43;
+}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:16px;padding-block:18px 40px;display:flex;flex-direction:column;gap:18px}
+header h1{font-family:var(--f-disp);font-weight:700;font-size:2rem;letter-spacing:.01em;margin:0;text-wrap:balance}
+header p{margin:.2rem 0 0;color:var(--muted);max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:min(72vh,660px);min-height:360px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--scene)}
+.stage canvas{display:block}
+.hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted);pointer-events:none}
+.views{position:absolute;top:8px;left:8px;display:flex;gap:6px;flex-wrap:wrap}
+.views button,.btn{font:600 13px var(--f-body);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+.views button:hover,.btn:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--magnet);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:14px}
+.panel h2{font-family:var(--f-disp);font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--muted)}
+.row{display:flex;flex-direction:column;gap:4px}
+.row label{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.row output{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--brass)}
+.checks{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:700;padding:4px 10px;border-radius:3px;border:1.5px solid currentColor;align-self:flex-start}
+.chip.closed{color:var(--magnet)} .chip.open{color:var(--muted)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.notes section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.notes h3{font-family:var(--f-disp);font-size:1.25rem;margin:0 0 6px}
+.notes ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.lbl{font:600 11px var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:1px 5px;border-radius:3px;white-space:nowrap}
+.lbl.dim{font-family:var(--f-mono);color:var(--muted)}
+.lbl.guess{border-style:dashed}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Letterbox reed fit</h1>
+  <p>The post-box sensor as installed on 2026-09-26: an upright reed switch at the right-hand end of the slot, a magnet stack on the back of the brass flap, the sender on the right wall. Drag to turn. Dashed labels are estimates, not measurements.</p>
+</header>
+
+<div class="main">
+  <div class="stage" id="stage">
+    <div class="views">
+      <button type="button" data-view="inside">Inside</button>
+      <button type="button" data-view="reed">Reed close-up</button>
+      <button type="button" data-view="street">Street side</button>
+      <button type="button" data-view="side">Side</button>
+    </div>
+    <div class="hint">Drag: turn · Scroll or pinch: zoom · Right-drag: move</div>
+  </div>
+
+  <div class="panel">
+    <h2>Brass flap</h2>
+    <div class="row">
+      <label for="ang">Opened toward the street <output id="angOut">0°</output></label>
+      <input id="ang" type="range" min="0" max="90" step="1" value="0">
+    </div>
+    <button class="btn" type="button" id="push">Postman opens the flap</button>
+    <h2>Reed switch</h2>
+    <div id="chip" class="chip open" aria-live="polite">○ Open: no signal</div>
+    <p style="margin:0;font-size:13px;color:var(--muted)">Open at rest. It closes when the flap moves and the magnet swings toward it. That wakes the sender, which sends one <code>flap</code>. The model changes state at 10°. That angle only shows the idea; it is not measured.</p>
+    <div class="checks">
+      <label><input type="checkbox" id="glass" checked> See-through walls</label>
+      <label><input type="checkbox" id="labels" checked> Labels and sizes</label>
+      <label><input type="checkbox" id="door" checked> Collection door open</label>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <section>
+    <h3>The letterbox</h3>
+    <ul>
+      <li>Wooden box behind the front door. Inside: <b>41 cm</b> wide, <b>45 cm</b> high, <b>19 cm</b> deep.</li>
+      <li>Slot: <b>26 × 5 cm</b>, through <b>3 cm</b> of door.</li>
+      <li>The brass flap is on the street side. An ear at each end (<b>2 cm</b> deep, <b>1.5 cm</b> wide) holds a rivet pivot inside the slot.</li>
+      <li>The postman lifts it out. It folds up to <b>90°</b>, flat under the slot's roof, for big parcels.</li>
+    </ul>
+  </section>
+  <section>
+    <h3>The sensor</h3>
+    <ul>
+      <li>Reed: the MC-38 reed, upright and flat against the brass frame at the right-hand end of the slot (seen from inside), just past the end of the flap and parallel to it. Its wires go up to the roof.</li>
+      <li>Magnet: an 8 × 4 × 2.5 mm block with one 6 × 2 mm N35 disc stacked on it, glued to the back of the flap near its right end. The stack was sized by trial at the box.</li>
+      <li>Sender: in its snap-fit holder on the right wall, top corner, lid facing into the box. 1.5 cm gap to the roof; the long reed wire is coiled in that gap. Its service end, with the antenna and the 3.5 mm reed jack, faces the back of the box.</li>
+      <li>Nothing printed for the flap. Firmware unchanged: <code>sender.yaml</code> already expects a reed that is open at rest.</li>
+    </ul>
+  </section>
+  <section>
+    <h3>What we learned</h3>
+    <ul>
+      <li>The flap never enters the box. It tilts only inside the 3 cm door, so its back moves a few mm at small openings.</li>
+      <li>A closed-at-rest setup also worked, but only with the magnet right at the reed's release point. It cost about 70 µA through the pull-up.</li>
+      <li>A stronger magnet stack, placed so it swings toward the reed, gave an open-at-rest reed that still closes on a small opening.</li>
+    </ul>
+  </section>
+</div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+// --- sizes, mm. Interior: x across (+x = right, seen from inside), y up from floor,
+// z from the door's inside face (0) to the collection door (D). The street is at z < -DOOR_T.
+const W=410, H=450, D=190, WALL=15;                                  // measured
+const DOOR_T=30, SLOT_W=260, SLOT_H=50;                              // measured
+const SLOT_TOP=H-20;                                                 // estimate
+const EAR_D=20, EAR_W=15;                                            // measured: brass ears
+const FLAP_W=236, BR_H=46;                                           // estimate: the moving plate
+const REED={w:14,l:27,t:8};                                          // MC-38 reed body
+const BLOCK={w:8,l:4,t:2.5}, DISC={r:3,t:2};                         // the magnet stack
+const CASE={w:50.6,h:25.9,l:87.6}, HOLD={w:53.5,h:31.9,l:91.8};      // sender-case README
+const TOP_GAP=15;                                                    // measured: roof to sender
+const CASE_Y=H-TOP_GAP-HOLD.w/2, CASE_Z=CASE.l/2+14;                // on the right wall; z is an estimate
+const CLOSE_AT=10;                                                   // illustration only
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $=id=>document.getElementById(id);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const labelR=new CSS2DRenderer();
+labelR.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';
+stage.appendChild(labelR.domElement);
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,1,6000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.6); sun.position.set(300,700,500); scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.6); fill.position.set(-400,200,-300); scene.add(fill);
+
+const woodMat=new THREE.MeshStandardMaterial({color:0x2a2724,roughness:.45,metalness:.05,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});
+const doorMat=woodMat.clone();
+const brassMat=new THREE.MeshStandardMaterial({color:0xb8913a,roughness:.35,metalness:.7});
+const edgeMat=new THREE.LineBasicMaterial({color:0x6b7570});
+const magMat=new THREE.MeshStandardMaterial({color:0x2b6cb0,roughness:.5});
+const reedMat=new THREE.MeshStandardMaterial({color:0xeeeeea,roughness:.6});
+const caseMat=new THREE.MeshStandardMaterial({color:0x3e4a55,roughness:.7});
+const holdMat=new THREE.MeshStandardMaterial({color:0xcfd4d1,roughness:.8});
+const blackMat=new THREE.MeshStandardMaterial({color:0x111111,roughness:.9});
+
+function slab(w,h,d,x,y,z,mat=woodMat,parent=scene){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); parent.add(m);
+  if(mat===woodMat||mat===doorMat) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),edgeMat));
+  return m;
+}
+// shell
+slab(W+2*WALL,WALL,D+DOOR_T,0,-WALL/2,(D-DOOR_T)/2);
+slab(W+2*WALL,WALL,D+DOOR_T,0,H+WALL/2,(D-DOOR_T)/2);
+slab(WALL,H,D+DOOR_T,-W/2-WALL/2,H/2,(D-DOOR_T)/2);
+slab(WALL,H,D+DOOR_T, W/2+WALL/2,H/2,(D-DOOR_T)/2);
+// front door with the slot
+const dz=-DOOR_T/2, sb=SLOT_TOP-SLOT_H, sideW=(W-SLOT_W)/2;
+slab(W,H-SLOT_TOP,DOOR_T,0,(H+SLOT_TOP)/2,dz);
+slab(W,sb,DOOR_T,0,sb/2,dz);
+slab(sideW,SLOT_H,DOOR_T,-(SLOT_W+sideW)/2,sb+SLOT_H/2,dz);
+slab(sideW,SLOT_H,DOOR_T, (SLOT_W+sideW)/2,sb+SLOT_H/2,dz);
+// collection door, hinged on the right
+const cDoor=new THREE.Group(); cDoor.position.set(W/2,0,D); scene.add(cDoor);
+slab(W,H,18,-W/2,H/2,9,doorMat,cDoor);
+cDoor.rotation.y=1.95;
+
+// brass flap on the street side; rivet pivots at the ear ends, mid-height of the slot
+const BR_PIV_Y=sb+SLOT_H/2, BR_PIV_Z=-DOOR_T+EAR_D, EAR_X=FLAP_W/2-EAR_W/2;
+const brass=new THREE.Group(); brass.position.set(0,BR_PIV_Y,BR_PIV_Z); scene.add(brass);
+slab(FLAP_W,BR_H,2,0,0,-EAR_D-1,brassMat,brass);
+for(const s of [-1,1]){
+  slab(EAR_W,10,EAR_D,s*EAR_X,4,-EAR_D/2,brassMat,brass);
+  const riv=new THREE.Mesh(new THREE.CylinderGeometry(3,3,EAR_W+6,12),brassMat); riv.rotation.z=Math.PI/2;
+  riv.position.set(s*EAR_X,0,0); brass.add(riv);
+}
+// the fixed brass frame inside the slot, beyond each end of the moving flap
+const FR_W=(SLOT_W-FLAP_W)/2, FR_Z=-DOOR_T+2.5;
+for(const s of [-1,1]) slab(FR_W,SLOT_H,1,s*(SLOT_W/2-FR_W/2),sb+SLOT_H/2,FR_Z,brassMat);
+const fo=-DOOR_T-1;
+slab(SLOT_W+40,12,2,0,SLOT_TOP+14,fo,brassMat); slab(SLOT_W+40,12,2,0,sb-14,fo,brassMat);
+slab(12,SLOT_H+40,2,-SLOT_W/2-14,sb+SLOT_H/2,fo,brassMat); slab(12,SLOT_H+40,2,SLOT_W/2+14,sb+SLOT_H/2,fo,brassMat);
+
+// magnet stack on the back of the flap, near the right end, upper half
+const MAG_X=EAR_X-EAR_W/2-BLOCK.w/2-3, MAG_Y=BR_H/2-8;
+const stack=new THREE.Group(); stack.position.set(MAG_X,MAG_Y,-EAR_D); brass.add(stack);
+slab(BLOCK.w,BLOCK.l,BLOCK.t,0,0,BLOCK.t/2,magMat,stack);
+const disc=new THREE.Mesh(new THREE.CylinderGeometry(DISC.r,DISC.r,DISC.t,24),magMat);
+disc.rotation.x=Math.PI/2; disc.position.set(0,0,BLOCK.t+DISC.t/2); stack.add(disc);
+
+// reed: upright, its flat face parallel to the flap, lying on the fixed brass frame at the
+// right-hand end of the slot, just past the end of the flap. Its wires leave from the top.
+const REED_POS=V(SLOT_W/2-REED.w/2+2,SLOT_TOP-REED.l/2,FR_Z+.5+REED.t/2);
+const reed=slab(REED.w,REED.l,REED.t,REED_POS.x,REED_POS.y,REED_POS.z,reedMat);
+
+// sender case in its snap-fit holder, screwed to the right wall, long side along the depth.
+// The lid (LED, lettering) faces into the box. The service end, with the antenna and the
+// 3.5 mm reed jack, faces the back of the box, away from the door. The holder is modelled as
+// if hung from a roof (plate at local y=0, case below) and turned -90 deg about z onto the wall.
+const sender=new THREE.Group(); sender.position.set(W/2,CASE_Y,CASE_Z); sender.rotation.z=-Math.PI/2; scene.add(sender);
+slab(HOLD.w,2,HOLD.l,0,-1,0,holdMat,sender);
+for(const s of [-1,1]) slab(1.2,HOLD.h,HOLD.l,s*(HOLD.w/2-.6),-HOLD.h/2,0,holdMat,sender);
+slab(CASE.w,CASE.h,CASE.l,0,-2-CASE.h/2,0,caseMat,sender);
+const led=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,1,16),new THREE.MeshBasicMaterial({color:0xf2e6ff}));
+led.position.set(14,-2-CASE.h-.3,30); sender.add(led);
+const ant=new THREE.Mesh(new THREE.CylinderGeometry(3,4,26,12),blackMat);
+ant.rotation.x=Math.PI/2; ant.position.set(-8,-2-CASE.h/2,CASE.l/2+13); sender.add(ant);
+const jack=new THREE.Mesh(new THREE.CylinderGeometry(4,4,6,16),blackMat);
+jack.rotation.x=Math.PI/2; jack.position.set(-12,-2-CASE.h/2,CASE.l/2+3); sender.add(jack);
+sender.updateMatrixWorld(true);
+
+// reed cable: out of the jack, up into the 1.5 cm gap over the sender, the spare length
+// coiled in that gap, then forward along the roof and down to the reed
+const a=jack.localToWorld(V(0,-4,0)), gx=W/2-HOLD.h/2, gy=H-TOP_GAP/2;
+const cable=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  a, V(a.x,a.y+4,a.z+10), V(gx,gy,CASE_Z+CASE.l/2+6), V(gx,gy,CASE_Z-CASE.l/2),
+  V(REED_POS.x+6,H-6,6), V(REED_POS.x,SLOT_TOP+6,2), V(REED_POS.x,SLOT_TOP-2,-8), V(REED_POS.x,REED_POS.y+REED.l/2,REED_POS.z)
+],false,'centripetal'),80,1.4,6),blackMat);
+scene.add(cable);
+for(let k=0;k<3;k++){
+  const loop=new THREE.Mesh(new THREE.TorusGeometry(22,1.4,6,40),blackMat);
+  loop.rotation.x=Math.PI/2; loop.scale.set(1,1.6,1); loop.position.set(gx,gy-3+k*2.6,CASE_Z); scene.add(loop);
+}
+
+// labels and sizes
+const labelObjs=[];
+function label(text,pos,cls='',parent=scene){
+  const el=document.createElement('div'); el.className='lbl '+cls; el.textContent=text;
+  const o=new CSS2DObject(el); o.position.copy(pos); parent.add(o); labelObjs.push(o); return o;
+}
+const dimMat=new THREE.LineBasicMaterial({color:0x7a8580});
+function dim(p,q,text,cls='dim'){
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([p,q]),dimMat); scene.add(l); labelObjs.push(l);
+  label(text,p.clone().add(q).multiplyScalar(.5),cls);
+}
+dim(V(-W/2,-WALL-12,D),V(W/2,-WALL-12,D),'41 cm');
+dim(V(-W/2-WALL-12,0,D),V(-W/2-WALL-12,H,D),'45 cm');
+dim(V(W/2+WALL+12,-WALL-12,0),V(W/2+WALL+12,-WALL-12,D),'19 cm');
+dim(V(-SLOT_W/2,H+WALL+14,-DOOR_T),V(SLOT_W/2,H+WALL+14,-DOOR_T),'slot 26 cm');
+dim(V(-SLOT_W/2-6,sb,-DOOR_T-4),V(-SLOT_W/2-6,SLOT_TOP,-DOOR_T-4),'5 cm');
+dim(V(-SLOT_W/2-30,sb-6,-DOOR_T),V(-SLOT_W/2-30,sb-6,0),'door 3 cm');
+label('brass flap (street side)',V(-60,sb-26,-DOOR_T-8));
+label('ear + pivot, 2 cm in',V(-EAR_X,BR_PIV_Y-16,-DOOR_T+8),'dim');
+label('reed',V(REED_POS.x-10,REED_POS.y+14,REED_POS.z+12));
+label('magnet stack',V(MAG_X-30,BR_PIV_Y+30,-DOOR_T+10));
+label('sender on the right wall, lid facing in',V(W/2-HOLD.h-10,CASE_Y-48,CASE_Z-20));
+label('antenna + reed jack, facing the back',V(W/2-20,CASE_Y-30,CASE_Z+CASE.l/2+26));
+label('1.5 cm gap: spare wire coiled here',V(W/2-40,H-4,CASE_Z-20),'dim');
+label('slot 2 cm under roof?',V(-160,SLOT_TOP+14,4),'dim guess');
+
+// --- state
+const state={ang:0};
+function update(){
+  brass.rotation.x=state.ang*Math.PI/180;
+  $('angOut').textContent=state.ang+'°';
+  const on=state.ang>=CLOSE_AT, c=$('chip');
+  c.className='chip '+(on?'closed':'open');
+  c.textContent=on?'● Closed: sends "flap"':'○ Open: no signal';
+  reedMat.emissive.set(on?0x2b6cb0:0x000000); reedMat.emissiveIntensity=on?.5:0;
+}
+function applyTheme(){ scene.background=new THREE.Color(css('--scene')); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+$('ang').addEventListener('input',e=>{state.ang=+e.target.value;update();});
+$('glass').addEventListener('change',e=>{
+  for(const m of [woodMat,doorMat]){m.opacity=e.target.checked?.22:1;m.depthWrite=!e.target.checked;m.needsUpdate=true;}
+});
+$('labels').addEventListener('change',e=>{for(const o of labelObjs)o.visible=e.target.checked;});
+$('door').addEventListener('change',e=>{cDoor.rotation.y=e.target.checked?1.95:0;});
+
+let anim=null;
+$('push').addEventListener('click',()=>{
+  const t0=performance.now(), dur=2200;
+  anim=now=>{
+    const p=Math.min(1,(now-t0)/dur);
+    state.ang=Math.round(35*Math.sin(p*Math.PI)); $('ang').value=state.ang; update();
+    if(p>=1)anim=null;
+  };
+});
+
+const views={
+  inside:{p:[60,330,520],t:[40,360,20]},
+  reed:{p:[20,430,130],t:[118,405,-24]},
+  street:{p:[120,470,-420],t:[40,400,-30]},
+  side:{p:[720,420,60],t:[0,380,40]},
+};
+function setView(k){const v=views[k]; camera.position.set(...v.p); controls.target.set(...v.t); controls.update();}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+setView('reed');
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h); labelR.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage); resize();
+applyTheme(); update();
+renderer.setAnimationLoop(now=>{ if(anim)anim(now); controls.update(); renderer.render(scene,camera); labelR.render(scene,camera); });
+</script>
