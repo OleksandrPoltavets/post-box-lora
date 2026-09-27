@@ -17,6 +17,8 @@ substitutions:
 
 esphome:
   name: post-box-sender
+  includes:
+    - reed_arm.h
   on_boot:
     priority: -100
     then:
@@ -42,11 +44,13 @@ esphome:
                   - output.turn_off: led
                   - delay: 180ms
 
-      # Reed wake. Only send if the contact is still closed — with INVERT_WAKEUP a
-      # jammed flap sleeps and wakes again on release, and that release must be silent.
+      # Reed wake. Send unless this wake is the release of a flap that was held open
+      # when the node slept (INVERT_WAKEUP armed it for the release; reed_arm.h).
+      # Do not test the reed's state here: a quick flick is over before the node has
+      # booted, and a "still closed?" check dropped it (seen at the box, 2026-09-26).
       - if:
           condition:
-            lambda: 'return id(wake_cause) == ESP_SLEEP_WAKEUP_EXT0 && id(reed).state;'
+            lambda: 'return id(wake_cause) == ESP_SLEEP_WAKEUP_EXT0 && !reed_held_at_sleep;'
           then:
             - script.execute:
                 id: transmit
@@ -68,6 +72,8 @@ esphome:
           timeout: 10s
 
       - script.execute: power_down
+      # Record the level INVERT_WAKEUP is about to arm on, for the next boot.
+      - lambda: 'reed_held_at_sleep = id(reed).state;'
       - deep_sleep.enter:
           id: sleeper
           sleep_duration: ${heartbeat_interval}
