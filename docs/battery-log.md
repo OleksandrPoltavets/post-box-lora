@@ -25,3 +25,10 @@ The curve that decides AXP-200: protected cell or not. Source: `sensor.post_box_
 - Expected use, estimated not measured: ~0.24 mAh/day sleep (≤ 10 µA) plus ~20 wakes. About 1 mAh/day, 0.03 % of 3350 mAh — below what the voltage can show in a day.
 
 Next: add a row per heartbeat, USB off, for 30 days.
+
+## 2026-09-27 — "92 % to 75 %" is settling, not drain
+
+- The operator saw `Post battery level` at 92 % after installing the node, and about 75 % the next day, before USB went on for the firmware flash.
+- On the receiver's linear scale (4.2 V = 100 %, 3.3 V = 0 %) that is about 4.13 V → 3.98 V. 3.98 V is the resting level the cell held for a whole day on 09-23/24 (3.97–4.02 V). A 17 % fall would be ~570 mAh against ~1 mAh/day of expected use.
+- **Decision (operator): no change for 30 days.** Collect the heartbeats, USB off, then fit a non-linear % curve in `receiver.yaml` to this cell and decide AXP-200. Look earlier only on a heartbeat-missed alert or a steady fall of ≥ 30 mV/day, which would point at the node not sleeping or the flaky battery switch (`AGENTS.md`, Power switch).
+- Review due around 2026-10-27.
