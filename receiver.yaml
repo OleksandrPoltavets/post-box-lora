@@ -76,7 +76,6 @@ sx126x:
       - lambda: |-
           std::string s(x.begin(), x.end());
           ESP_LOGI("post", "packet %s rssi=%.0f snr=%.1f", s.c_str(), rssi, snr);
-          id(last_packet).publish_state(s);
           id(last_rssi).publish_state(rssi);
           id(last_snr).publish_state(snr);
 
@@ -110,6 +109,10 @@ sx126x:
             ESP_LOGW("post", "packet is not ours, dropped: %s", s.c_str());
             return;
           }
+          // Only after the parse: a foreign packet can be raw binary, and a text
+          // sensor that is not valid UTF-8 makes HA drop the API connection and
+          // reconnect in a loop (2026-10-01).
+          id(last_packet).publish_state(s);
 
           // Link margin = RSSI above the SX1262's sensitivity at SF7 / 125 kHz,
           // about -124 dBm. The closed-box range test had ~60 dB (AXP-195); below
