@@ -22,6 +22,7 @@ Built with ESPHome on two Heltec V3 boards (868 MHz, point to point: no LoRaWAN,
    wifi_password: "..."
    digi_wifi_ssid: "..."
    digi_wifi_password: "..."
+   ap_password: "..."          # fallback hotspot, 8+ characters
    post_box_receiver_api_key: "..."  # openssl rand -base64 32
    ```
 

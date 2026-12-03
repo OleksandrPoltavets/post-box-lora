@@ -41,6 +41,7 @@ wifi:
       password: !secret digi_wifi_password
   ap:
     ssid: "post-box-receiver fallback"
+    password: !secret ap_password
 
 captive_portal:
 
